@@ -148,6 +148,68 @@ jobs:
 - 화면 곳곳에 `출처: GenRank.com` · 측정 주(`2026-52주` · `2026-12-20`) · 방법론 v7.2를 표시하고, 카드·표·상세의 모든 데이터 옆에 GenRank.com의 장소(`/ko-kr/e/{slug}`)·질문(`/ko-kr/q/{slug}`)·카테고리(`/ko-kr/c/{key}`) 페이지로 가는 링크를 둡니다.
 - **AI 추천 순위는 품질·판매·인기 순위가 아니며**, GenRank.com이 이 서비스를 보증하지 않습니다.
 
+### API 호출 코드 (`scripts/fetch-snapshot.mjs`)
+
+GenRank.com API v2를 호출하는 실제 코드입니다(빌드 타임 전용, `GENRANK_API_KEY` 환경변수로만 키를 받음). 같은 발췌가 배포 화면 하단 “GenRank.com API v2 호출 코드”와 [`docs/api-code.txt`](docs/api-code.txt)(스크립트 전문)에도 그대로 공개되어 있습니다.
+
+```js
+// 빌드 타임에만 실행. 합계 17회 호출(30회/분 제한 준수, 2.3초 간격).
+//   GET  https://www.genrank.com/api/v2/runs?language=ko&weeks=2
+//   GET  https://www.genrank.com/api/v2/methodology?language=ko
+//   GET  https://www.genrank.com/api/v2/models?language=ko
+//   GET  https://www.genrank.com/api/v2/categories/{key}?language=ko                      ×4
+//   GET  https://www.genrank.com/api/v2/categories/{key}/questions?language=ko&limit=200   ×4
+//   GET  https://www.genrank.com/api/v2/categories/{key}/rankings?language=ko&limit=40     ×4
+//   GET  https://www.genrank.com/api/v2/questions/results?language=ko&slugs=…             ×2 (질문 16개)
+//   Authorization: Bearer <GENRANK_API_KEY>  ← 키는 셸 환경변수로만 받고 저장소·화면에 남기지 않습니다.
+
+const API = 'https://www.genrank.com/api/v2';
+const GENRANK_WEB = 'https://www.genrank.com/ko-kr';
+
+const key = process.env.GENRANK_API_KEY;
+if (!key) {
+  console.error('GENRANK_API_KEY is not set. Export it in the shell (e.g. via your secret manager) and run again.');
+  process.exit(1);
+}
+
+const curated = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/data/places.json'), 'utf8'));
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let apiCalls = 0;
+
+async function api(pathname, params = {}) {
+  const url = new URL(API + pathname);
+  for (const [k, v] of Object.entries(params)) url.searchParams.set(k, String(v));
+  for (let attempt = 0; attempt < 5; attempt++) {
+    let res;
+    try {
+      res = await fetch(url, {
+        headers: { Authorization: `Bearer ${key}`, Accept: 'application/json' },
+      });
+    } catch (err) {
+      console.error(`network error on ${pathname}: ${err.message} — retrying`);
+      await sleep(5000);
+      continue;
+    }
+    if (res.status === 429 || res.status === 503) {
+      const retry = Number(res.headers.get('retry-after') || res.headers.get('retry_after_seconds') || 15);
+      const wait = Math.min(Math.max(retry, 2), 120);
+      console.error(`${res.status} on ${pathname} — waiting ${wait}s`);
+      await sleep(wait * 1000);
+      continue;
+    }
+    if (!res.ok) {
+      throw new Error(`GenRank API ${res.status} ${res.statusText} on ${pathname}`);
+    }
+    apiCalls++;
+    const json = await res.json();
+    await sleep(2300); // stay under 30 requests/min
+    return json;
+  }
+  throw new Error(`GenRank API: gave up on ${pathname} after retries`);
+}
+```
+
 ### 후보 20곳 선정 규칙
 
 1. 테마별 질문(관광 명소 6 · 산·국립공원 7 · 겨울 축제 2 · 실내 2)의 응답에서, 그 장소 이름을 **부른 AI가 많은 순 → 여러 질문에서 불린 순 → 평균 언급 순위 순**.

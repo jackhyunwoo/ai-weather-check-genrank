@@ -124,6 +124,27 @@ const FOOTER = `
   </div>
 </footer>`;
 
+/* GenRank.com API v2 호출 코드 — 화면(첫 HTML)과 api-code.txt에 그대로 공개 */
+const apiScriptSrc = fs.readFileSync(path.join(ROOT, 'scripts/fetch-snapshot.mjs'), 'utf8');
+function apiCallExcerpt() {
+  const lines = apiScriptSrc.split('\n');
+  const a = lines.findIndex((l) => l.startsWith('const API = '));
+  const b = lines.findIndex((l) => l.startsWith('const MODEL_SHORT'));
+  const core = (a >= 0 && b > a ? lines.slice(a, b) : lines.slice(0, 60)).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  const endpoints = [
+    '// scripts/fetch-snapshot.mjs — 빌드 타임에만 실행. 합계 17회 호출(30회/분 제한 준수, 2.3초 간격).',
+    '//   GET  https://www.genrank.com/api/v2/runs?language=ko&weeks=2',
+    '//   GET  https://www.genrank.com/api/v2/methodology?language=ko',
+    '//   GET  https://www.genrank.com/api/v2/models?language=ko',
+    '//   GET  https://www.genrank.com/api/v2/categories/{key}?language=ko                      ×4',
+    '//   GET  https://www.genrank.com/api/v2/categories/{key}/questions?language=ko&limit=200   ×4',
+    '//   GET  https://www.genrank.com/api/v2/categories/{key}/rankings?language=ko&limit=40     ×4',
+    '//   GET  https://www.genrank.com/api/v2/questions/results?language=ko&slugs=…             ×2 (질문 16개)',
+    '//   Authorization: Bearer <GENRANK_API_KEY>  ← 키는 셸 환경변수로만 받고 저장소·화면에 남기지 않습니다.',
+  ].join('\n');
+  return `${endpoints}\n\n${core}`;
+}
+
 function disclosureHtml() {
   return `
 <section class="disclosure" id="disclosure">
@@ -154,6 +175,12 @@ function disclosureHtml() {
         </dl>
         <p style="margin:10px 0 0"><a href="${escapeHtml(site.genrank_home)}" target="_blank" rel="noopener">GenRank.com 한국어 지수 ↗</a></p>
       </div>
+    </div>
+    <div class="api-code-block" id="api-code">
+      <h3>GenRank.com API v2 호출 코드 <small>scripts/fetch-snapshot.mjs 발췌</small></h3>
+      <p>화면에 보이는 AI 추천 순위·질문·인용 출처는 모두 이 스크립트가 <b>GenRank.com API v2</b>에서 받아 <code>data/snapshot.json</code>에 저장한 값입니다. 빌드 타임에만 호출하며, 배포 페이지와 방문자 브라우저는 GenRank.com API를 부르지 않습니다(런타임 API 키 0개).</p>
+      <pre class="api-code"><code>${escapeHtml(apiCallExcerpt())}</code></pre>
+      <p class="api-code-links">전문 보기: <a href="${BASE}api-code.txt">api-code.txt</a> (scripts/fetch-snapshot.mjs 파일 그대로) · <a href="${escapeHtml(site.repo)}/blob/main/scripts/fetch-snapshot.mjs" target="_blank" rel="noopener">GitHub의 scripts/fetch-snapshot.mjs</a> · <a href="${BASE}data/snapshot.json">data/snapshot.json</a></p>
     </div>
   </div>
 </section>`;
@@ -868,6 +895,7 @@ function copyAssets() {
   write('assets/lib/core.js', fs.readFileSync(path.join(ROOT, 'src/lib/core.js'), 'utf8'));
   write('assets/lib/card.js', fs.readFileSync(path.join(ROOT, 'src/lib/card.js'), 'utf8'));
   write('data/snapshot.json', fs.readFileSync(path.join(ROOT, 'data/snapshot.json'), 'utf8'));
+  write('api-code.txt', apiScriptSrc);
   write(
     'favicon.svg',
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="10" fill="#f2ede1"/><circle cx="32" cy="32" r="17" fill="none" stroke="#17160f" stroke-width="4"/><path d="M32 8v7M32 49v7M8 32h7M49 32h7M15 15l5 5M44 44l5 5M49 15l-5 5M20 44l-5 5" stroke="#17160f" stroke-width="4" stroke-linecap="round"/><circle cx="32" cy="32" r="6" fill="#b23a22"/></svg>\n`

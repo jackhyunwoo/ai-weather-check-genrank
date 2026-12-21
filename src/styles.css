@@ -441,3 +441,12 @@ table.tbl a:hover { border-bottom-color: var(--red); color: var(--red); }
 .index-cols a:hover { color: var(--red); }
 .index-cols .ix-num { font-family: var(--font-mono); font-size: 11px; color: var(--ink-3); white-space: nowrap; }
 @media (max-width: 760px) { .index-cols { grid-template-columns: 1fr; } }
+
+/* ---------------- GenRank.com API call code (disclosure) ---------------- */
+.api-code-block { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--rule); }
+.api-code-block h3 { font-family: var(--font-serif); font-size: 1.12rem; margin: 0 0 8px; letter-spacing: -0.01em; }
+.api-code-block h3 small { font-family: var(--font-mono); font-size: 11.5px; font-weight: 400; color: var(--ink-3); margin-left: 8px; letter-spacing: 0; }
+.api-code-block pre.api-code { background: #eae4d4; border: 1px solid var(--rule); padding: 14px 16px; margin: 10px 0 8px; overflow-x: auto; font-family: var(--font-mono); font-size: 11.5px; line-height: 1.6; color: var(--ink); white-space: pre; -webkit-overflow-scrolling: touch; }
+.api-code-block pre.api-code code { font-family: inherit; }
+.api-code-links { font-size: 12.5px; }
+@media (max-width: 760px) { .api-code-block pre.api-code { font-size: 10.5px; padding: 12px; } }

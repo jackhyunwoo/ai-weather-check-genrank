@@ -174,6 +174,66 @@
         <p style="margin:10px 0 0"><a href="https://www.genrank.com/ko-kr" target="_blank" rel="noopener">GenRank.com 한국어 지수 ↗</a></p>
       </div>
     </div>
+    <div class="api-code-block" id="api-code">
+      <h3>GenRank.com API v2 호출 코드 <small>scripts/fetch-snapshot.mjs 발췌</small></h3>
+      <p>화면에 보이는 AI 추천 순위·질문·인용 출처는 모두 이 스크립트가 <b>GenRank.com API v2</b>에서 받아 <code>data/snapshot.json</code>에 저장한 값입니다. 빌드 타임에만 호출하며, 배포 페이지와 방문자 브라우저는 GenRank.com API를 부르지 않습니다(런타임 API 키 0개).</p>
+      <pre class="api-code"><code>// scripts/fetch-snapshot.mjs — 빌드 타임에만 실행. 합계 17회 호출(30회/분 제한 준수, 2.3초 간격).
+//   GET  https://www.genrank.com/api/v2/runs?language=ko&amp;weeks=2
+//   GET  https://www.genrank.com/api/v2/methodology?language=ko
+//   GET  https://www.genrank.com/api/v2/models?language=ko
+//   GET  https://www.genrank.com/api/v2/categories/{key}?language=ko                      ×4
+//   GET  https://www.genrank.com/api/v2/categories/{key}/questions?language=ko&amp;limit=200   ×4
+//   GET  https://www.genrank.com/api/v2/categories/{key}/rankings?language=ko&amp;limit=40     ×4
+//   GET  https://www.genrank.com/api/v2/questions/results?language=ko&amp;slugs=…             ×2 (질문 16개)
+//   Authorization: Bearer &lt;GENRANK_API_KEY&gt;  ← 키는 셸 환경변수로만 받고 저장소·화면에 남기지 않습니다.
+
+const API = &#39;https://www.genrank.com/api/v2&#39;;
+const GENRANK_WEB = &#39;https://www.genrank.com/ko-kr&#39;;
+
+const key = process.env.GENRANK_API_KEY;
+if (!key) {
+  console.error(&#39;GENRANK_API_KEY is not set. Export it in the shell (e.g. via your secret manager) and run again.&#39;);
+  process.exit(1);
+}
+
+const curated = JSON.parse(fs.readFileSync(path.join(ROOT, &#39;src/data/places.json&#39;), &#39;utf8&#39;));
+
+const sleep = (ms) =&gt; new Promise((r) =&gt; setTimeout(r, ms));
+let apiCalls = 0;
+
+async function api(pathname, params = {}) {
+  const url = new URL(API + pathname);
+  for (const [k, v] of Object.entries(params)) url.searchParams.set(k, String(v));
+  for (let attempt = 0; attempt &lt; 5; attempt++) {
+    let res;
+    try {
+      res = await fetch(url, {
+        headers: { Authorization: `Bearer ${key}`, Accept: &#39;application/json&#39; },
+      });
+    } catch (err) {
+      console.error(`network error on ${pathname}: ${err.message} — retrying`);
+      await sleep(5000);
+      continue;
+    }
+    if (res.status === 429 || res.status === 503) {
+      const retry = Number(res.headers.get(&#39;retry-after&#39;) || res.headers.get(&#39;retry_after_seconds&#39;) || 15);
+      const wait = Math.min(Math.max(retry, 2), 120);
+      console.error(`${res.status} on ${pathname} — waiting ${wait}s`);
+      await sleep(wait * 1000);
+      continue;
+    }
+    if (!res.ok) {
+      throw new Error(`GenRank API ${res.status} ${res.statusText} on ${pathname}`);
+    }
+    apiCalls++;
+    const json = await res.json();
+    await sleep(2300); // stay under 30 requests/min
+    return json;
+  }
+  throw new Error(`GenRank API: gave up on ${pathname} after retries`);
+}</code></pre>
+      <p class="api-code-links">전문 보기: <a href="/ai-weather-check-genrank/api-code.txt">api-code.txt</a> (scripts/fetch-snapshot.mjs 파일 그대로) · <a href="https://github.com/jackhyunwoo/ai-weather-check-genrank/blob/main/scripts/fetch-snapshot.mjs" target="_blank" rel="noopener">GitHub의 scripts/fetch-snapshot.mjs</a> · <a href="/ai-weather-check-genrank/data/snapshot.json">data/snapshot.json</a></p>
+    </div>
   </div>
 </section>
 
