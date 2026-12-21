@@ -3,6 +3,7 @@
 **이번 주말, AI가 뽑은 1위에 비가 온다** — GenRank.com AI 추천 여행지·명소·축제를 Open-Meteo 이번 주말 예보와 겹쳐, 비·눈을 피할 수 있는 곳만 가려 주는 **주말 나들이 결정 보드**입니다.
 
 - 라이브: <https://jackhyunwoo.github.io/ai-weather-check-genrank/>
+- 시연 영상(YouTube · 1분 35초 · 1080p): <https://www.youtube.com/watch?v=nqNAEnAFxUg>
 - 만든 사람: **HW Dev** · GenRank.com 2027 공모전 개발 트랙 출품작
 - 데이터 출처: **GenRank.com** (2026-52주 · 측정 주 2026-12-20 · 방법론 v7.2) · 날씨: **Open-Meteo**
 
