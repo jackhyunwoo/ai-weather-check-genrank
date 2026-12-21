@@ -1,0 +1,907 @@
+#!/usr/bin/env node
+/**
+ * Static site generator — reads data/snapshot.json and writes the whole site
+ * (HTML per page, sitemap, robots, JSON-LD, assets, OG manifest).
+ *
+ *   npm run build            → docs/  (SITE_URL defaults to the GitHub Pages URL)
+ *   SITE_URL=http://localhost:8787/ OUT_DIR=dist-preview npm run build
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
+import {
+  escapeHtml,
+  genrankCategoryUrl,
+  genrankEntityUrl,
+  genrankQuestionUrl,
+  mapLinks,
+  fmtMD,
+  fmtLongKo,
+  fmtMDKo,
+  datesForMode,
+  addDays,
+  dowOf,
+  DOW_KO,
+  kstDateStr,
+  weekLabel,
+  parseDateStr,
+} from '../src/lib/core.js';
+import { cardHtml } from '../src/lib/card.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(__dirname, '..');
+
+const SITE_URL = (process.env.SITE_URL || 'https://jackhyunwoo.github.io/ai-weather-check-genrank/').replace(/\/?$/, '/');
+const BASE = new URL(SITE_URL).pathname; // '/' or '/ai-weather-check-genrank/'
+const OUT = path.resolve(ROOT, process.env.OUT_DIR || 'docs');
+
+const snap = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/snapshot.json'), 'utf8'));
+const { meta, site, origins, models, themes, categories, questions, places } = snap;
+const themeById = new Map(themes.map((t) => [t.id, t]));
+const categoryByKey = new Map(categories.map((c) => [c.key, c]));
+const questionBySlug = new Map(questions.map((q) => [q.slug, q]));
+const placeById = new Map(places.map((p) => [p.id, p]));
+const placeBySlug = new Map(places.map((p) => [p.slug, p]));
+const outdoor = places.filter((p) => p.theme !== 'indoor').sort((a, b) => a.ai_rank - b.ai_rank);
+const indoor = places.filter((p) => p.theme === 'indoor').sort((a, b) => a.indoor_rank - b.indoor_rank);
+
+const BUILD_TODAY = kstDateStr();
+const thisWeekend = datesForMode('weekend', BUILD_TODAY);
+const nextWeekend = datesForMode('next', BUILD_TODAY);
+
+const abs = (p) => SITE_URL + p;
+const enc = (s) => encodeURIComponent(s);
+const pPath = (id) => `p/${enc(id)}/`;
+const qPath = (slug) => `q/${enc(slug)}/`;
+// on-disk paths keep the raw Korean names; URLs above are percent-encoded
+const pFile = (id) => `p/${id}/`;
+const qFile = (slug) => `q/${slug}/`;
+const cPath = (key) => `c/${enc(key)}/`;
+const dPath = (date) => `d/${date}/`;
+const rPath = (id) => `r/${enc(id)}/`;
+
+const outFiles = [];
+function write(relPath, content) {
+  const full = path.join(OUT, relPath);
+  fs.mkdirSync(path.dirname(full), { recursive: true });
+  fs.writeFileSync(full, content);
+  outFiles.push(relPath);
+}
+
+/* ------------------------------------------------------------------ */
+/* small formatting helpers                                            */
+/* ------------------------------------------------------------------ */
+
+const kstDateTime = (iso) => {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+  const time = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hour12: false }).format(d);
+  return `${date} ${time}`;
+};
+const measuredKst = kstDateTime(meta.measured_at).split(' ')[0];
+const fetchedKst = kstDateTime(meta.fetched_at);
+const WEEKLBL = weekLabel(meta.week_start);
+const PREVWEEKLBL = meta.previous_week_start ? weekLabel(meta.previous_week_start) : null;
+
+function themeName(id) {
+  return themeById.get(id)?.name || id;
+}
+
+function jsonForScript(obj) {
+  return JSON.stringify(obj).replace(/</g, '\\u003c');
+}
+
+/* ------------------------------------------------------------------ */
+/* shared chrome                                                       */
+/* ------------------------------------------------------------------ */
+
+const TOPBAR = `
+<div class="topbar">
+  <div class="wrap">
+    <span><a href="${BASE}">AI는 날씨를 모른다</a> · <span>HW Dev</span></span>
+    <span class="tb-right">GenRank.com ${escapeHtml(WEEKLBL)} · ${escapeHtml(meta.week_start)} 측정 · 방법론 v${escapeHtml(meta.methodology_version)}</span>
+  </div>
+</div>`;
+
+const MASTHEAD = `
+<header class="masthead">
+  <div class="wrap">
+    <a class="brand" href="${BASE}">AI는 날씨를 <span class="brand-hl">모른다</span></a>
+    <div class="masthead-side">
+      <div class="masthead-kicker">주말 나들이 결정판</div>
+      <p class="masthead-tag">이번 주말, AI가 뽑은 1위에 비가 온다</p>
+    </div>
+  </div>
+</header>`;
+
+const FOOTER = `
+<footer class="site-foot">
+  <div class="wrap">
+    <span>© 2026 HW Dev · 《AI는 날씨를 모른다》 · GenRank.com 2027 공모전 개발 트랙 출품작</span>
+    <span>데이터 출처: <a href="${escapeHtml(site.genrank_home)}" target="_blank" rel="noopener">GenRank.com</a> · 날씨: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · <a href="${BASE}data/snapshot.json">스냅샷 JSON</a> · <a href="${escapeHtml(site.repo)}" target="_blank" rel="noopener">GitHub</a></span>
+  </div>
+</footer>`;
+
+function disclosureHtml() {
+  return `
+<section class="disclosure" id="disclosure">
+  <div class="wrap">
+    <h2>AI 도구 활용 범위 및 출처</h2>
+    <div class="disclosure-grid">
+      <div>
+        <p><b>AI 도구 활용</b> — 이 사이트는 정적 페이지 생성과 데이터 정리(스크립트 작성)에 AI 코딩 도우미의 도움을 받아 만들었습니다. 장소 추천·순위·날씨는 AI가 지어낸 값이 아니라 <b>GenRank.com API v2</b>의 실제 응답과 <b>Open-Meteo</b> 예보를 그대로 계산한 결과입니다.</p>
+        <p><b>GenRank.com 데이터</b> — ${escapeHtml(WEEKLBL)} 한국어 지수(측정 주 ${escapeHtml(meta.week_start)}, 측정일 ${escapeHtml(measuredKst)} KST, 방법론 v${escapeHtml(meta.methodology_version)}, 전국 ${Number(meta.run.questions_total).toLocaleString('ko-KR')}문항 중 이 서비스가 쓰는 4개 카테고리·${questions.length}개 질문). ‘AI 6곳 중 N곳’은 그 질문에 답한 AI 6곳(${models.map((m) => escapeHtml(m.short)).join(' · ')}) 중 몇 곳이 응답에 그 이름을 올렸는지입니다. <b>AI 추천 순위는 품질·판매·인기 순위가 아닙니다.</b></p>
+        <p><b>후보 선정</b> — 테마별 질문 응답에서 이름을 부른 AI가 많은 순 → 여러 질문에서 불린 순 → 평균 언급 순위 순으로 관광 명소 8 · 산·국립공원 6 · 겨울 축제 6곳(합계 20곳)을 골랐습니다. 해외 장소와 같은 도시 중복 후보(예: 경주와 불국사)는 뺐습니다. 실내 대안 6곳은 ‘비 오는 날 실내 명소’와 ‘요즘 볼 만한 전시회’ 질문 기준입니다.</p>
+        <ul>
+          <li>겨울 축제 일정은 주최 측 공식 발표(문화체육관광부·지자체·축제 공식 누리집) 기준이며 변경될 수 있습니다. 방문 전 공식 안내를 확인하세요.</li>
+          <li>날씨는 Open-Meteo 예보를 방문자의 브라우저에서 실시간으로 불러오며, 한국 시간(Asia/Seoul) 기준 최대 16일 앞까지 조회됩니다.</li>
+          <li>최신 측정 주가 나오면 <code>npm run snapshot &amp;&amp; npm run build</code>로 스냅샷을 다시 읽어 갱신합니다. 이 페이지는 ${escapeHtml(WEEKLBL)}(${escapeHtml(meta.week_start)}) 기준이며, 다음 방법론 v${escapeHtml(meta.methodology_next?.version || '–')}는 ${escapeHtml(meta.methodology_next?.effective_from || '–')} 적용 예정입니다.</li>
+          <li>GenRank.com은 이 서비스를 보증하지 않습니다. 각 장소·질문·카테고리의 GenRank 페이지로 바로 이동할 수 있습니다.</li>
+        </ul>
+      </div>
+      <div class="srcbox">
+        <h3>데이터 출처</h3>
+        <div class="big">출처: GenRank.com</div>
+        <dl class="kv">
+          <dt>측정 주</dt><dd>${escapeHtml(WEEKLBL)} · ${escapeHtml(meta.week_start)} (측정일 ${escapeHtml(measuredKst)} KST)</dd>
+          <dt>방법론</dt><dd>v${escapeHtml(meta.methodology_version)}${meta.methodology_next ? ` (다음 v${escapeHtml(meta.methodology_next.version)} · ${escapeHtml(meta.methodology_next.effective_from)})` : ''}</dd>
+          <dt>질문</dt><dd>${questions.length}개 × AI ${models.length}곳</dd>
+          <dt>후보</dt><dd>${places.length}곳 (야외 ${outdoor.length} · 실내 ${indoor.length})</dd>
+          <dt>스냅샷</dt><dd>${escapeHtml(fetchedKst)} KST · API ${meta.api_calls}회 · <a href="${BASE}data/snapshot.json">snapshot.json</a></dd>
+          <dt>날씨</dt><dd>Open-Meteo · 브라우저 실시간 호출</dd>
+        </dl>
+        <p style="margin:10px 0 0"><a href="${escapeHtml(site.genrank_home)}" target="_blank" rel="noopener">GenRank.com 한국어 지수 ↗</a></p>
+      </div>
+    </div>
+  </div>
+</section>`;
+}
+
+function shell({ title, description, pathName, ogImage, jsonLd = [], bodyAttrs = '', content, disclosure = false, data = null, script = false }) {
+  const url = abs(pathName);
+  const ld = jsonLd.map((o) => `<script type="application/ld+json">${jsonForScript(o)}</script>`).join('\n');
+  return `<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${escapeHtml(title)}</title>
+<meta name="description" content="${escapeHtml(description)}">
+<link rel="canonical" href="${escapeHtml(url)}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AI는 날씨를 모른다">
+<meta property="og:title" content="${escapeHtml(title)}">
+<meta property="og:description" content="${escapeHtml(description)}">
+<meta property="og:image" content="${escapeHtml(encodeURI(abs(ogImage)))}">
+<meta property="og:url" content="${escapeHtml(url)}">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${escapeHtml(title)}">
+<meta name="twitter:description" content="${escapeHtml(description)}">
+<meta name="twitter:image" content="${escapeHtml(encodeURI(abs(ogImage)))}">
+<meta name="theme-color" content="#f2ede1">
+<link rel="icon" type="image/svg+xml" href="${BASE}favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700;900&family=Noto+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="${BASE}assets/styles.css">
+${ld}
+</head>
+<body ${bodyAttrs}>
+${TOPBAR}
+${MASTHEAD}
+<main>
+${content}
+</main>
+${disclosure ? disclosureHtml() : ''}
+${FOOTER}
+${data ? `<script type="application/json" id="snapshot-data">${jsonForScript(data)}</script>` : ''}
+${script ? `<script type="module" src="${BASE}assets/app.js"></script>` : ''}
+</body>
+</html>`;
+}
+
+function crumbs(items) {
+  return `<nav class="crumbs" aria-label="breadcrumb">${items
+    .map((it, i) => (i === items.length - 1 ? `<span>${escapeHtml(it.name)}</span>` : `<a href="${it.href}">${escapeHtml(it.name)}</a>`))
+    .join('<span class="sep">/</span>')}</nav>`;
+}
+
+/* ------------------------------------------------------------------ */
+/* home / origin / date boards                                         */
+/* ------------------------------------------------------------------ */
+
+function modeLabels() {
+  const t = datesForMode('today', BUILD_TODAY)[0];
+  const w = thisWeekend;
+  const n = nextWeekend;
+  const f = (d) => `${parseDateStr(d).m}.${parseDateStr(d).d}`;
+  const span = (ds) => {
+    const a = parseDateStr(ds[0]);
+    const b = parseDateStr(ds[1]);
+    return a.m === b.m ? `${a.m}.${a.d}–${b.d}` : `${a.m}.${a.d}–${b.m}.${b.d}`;
+  };
+  return {
+    today: `${f(t)} ${DOW_KO[dowOf(t)]}`,
+    weekend: span(w),
+    next: span(n),
+  };
+}
+
+function controlsHtml(defaultWx = 'all', defaultTheme = 'all', defaultSort = 'ai', defaultOrigin = 'seoul') {
+  const labels = modeLabels();
+  return `
+<section class="controls" id="controls" aria-label="필터">
+  <div class="wrap">
+    <div class="ctrl-row" role="group" aria-label="날짜">
+      <span class="ctrl-lab">날짜</span>
+      <button type="button" class="seg" data-mode="today">오늘 <small data-mode-label="today">${labels.today}</small></button>
+      <button type="button" class="seg on" data-mode="weekend">이번 주말 <small data-mode-label="weekend">${labels.weekend}</small></button>
+      <button type="button" class="seg" data-mode="next">다음 주말 <small data-mode-label="next">${labels.next}</small></button>
+    </div>
+    <div class="ctrl-row" role="group" aria-label="날씨 조건과 출발지">
+      <span class="ctrl-lab">날씨</span>
+      <button type="button" class="seg${defaultWx === 'all' ? ' on' : ''}" data-wx-btn="all">전체 <span class="n" data-count="all">${outdoor.length}</span></button>
+      <button type="button" class="seg${defaultWx === 'clear' ? ' on' : ''}" data-wx-btn="clear">맑음만 <span class="n" data-count="clear">–</span></button>
+      <button type="button" class="seg${defaultWx === 'dry' ? ' on' : ''}" data-wx-btn="dry">흐림까지 <span class="n" data-count="dry">–</span></button>
+      <button type="button" class="seg${defaultWx === 'indoor' ? ' on' : ''}" data-wx-btn="indoor">⌂ 실내 대안 <span class="n" data-count="indoor">${indoor.length}</span></button>
+      <span class="ctrl-spacer"></span>
+      <label class="ctrl-lab" for="origin-select">출발지</label>
+      <select id="origin-select" class="ctrl-select" aria-label="출발지">${origins.map((o) => `<option value="${escapeHtml(o.id)}"${o.id === defaultOrigin ? ' selected' : ''}>${escapeHtml(o.name)}</option>`).join('')}</select>
+    </div>
+    <div class="ctrl-row" role="group" aria-label="테마와 정렬">
+      <span class="ctrl-lab">테마</span>
+      <button type="button" class="seg${defaultTheme === 'all' ? ' on' : ''}" data-theme-btn="all">전체 <span class="n" data-count="theme-all">${outdoor.length}</span></button>
+      <button type="button" class="seg${defaultTheme === 'attraction' ? ' on' : ''}" data-theme-btn="attraction">관광 명소 <span class="n" data-count="theme-attraction">${places.filter((p) => p.theme === 'attraction').length}</span></button>
+      <button type="button" class="seg${defaultTheme === 'mountain' ? ' on' : ''}" data-theme-btn="mountain">산·국립공원 <span class="n" data-count="theme-mountain">${places.filter((p) => p.theme === 'mountain').length}</span></button>
+      <button type="button" class="seg${defaultTheme === 'festival' ? ' on' : ''}" data-theme-btn="festival">겨울 축제 <span class="n" data-count="theme-festival">${places.filter((p) => p.theme === 'festival').length}</span></button>
+      <span class="ctrl-spacer"></span>
+      <span class="sortlab">정렬</span>
+      <button type="button" class="seg${defaultSort === 'ai' ? ' on' : ''}" data-sort-btn="ai">AI 추천순</button>
+      <button type="button" class="seg${defaultSort === 'weather' ? ' on' : ''}" data-sort-btn="weather">날씨 좋은 순</button>
+      <button type="button" class="seg${defaultSort === 'distance' ? ' on' : ''}" data-sort-btn="distance">가까운 순</button>
+    </div>
+  </div>
+</section>`;
+}
+
+function heroHtml({ asH1 = true }) {
+  const tag = asH1 ? 'h1' : 'p';
+  const range = `이번 주말 · ${fmtMDKo(thisWeekend[0])}(${DOW_KO[dowOf(thisWeekend[0])]})–${parseDateStr(thisWeekend[1]).d}일(${DOW_KO[dowOf(thisWeekend[1])]})`;
+  return `
+<section class="hero">
+  <div class="wrap">
+    <div class="hero-kicker"><span class="k-dot"></span><span id="hero-kicker-text">${escapeHtml(range)}</span></div>
+    <${tag} class="hero-title">AI ${models.length}곳이 뽑은 <span id="hero-total">${outdoor.length}</span>곳 중,<br><span id="hero-line">이번 주말 <span class="nw">비·눈</span> 없는 곳은</span> <em id="hero-count">…</em><span class="unit">곳</span></${tag}>
+    <p class="hero-sub" id="hero-sub">Open-Meteo에서 이 주말 예보를 불러와 AI가 뽑은 ${outdoor.length}곳을 거르는 중입니다. 잠시만 기다려 주세요.</p>
+    <p class="hero-meta" id="hero-meta">AI 추천 출처: GenRank.com (${escapeHtml(WEEKLBL)} · 방법론 v${escapeHtml(meta.methodology_version)}) · 날씨: Open-Meteo · 기준 시간: 한국 시간(KST)</p>
+  </div>
+</section>`;
+}
+
+function boardHtml(defaultOrigin = 'seoul') {
+  const cards = outdoor.map((p) => cardHtml(p, { base: BASE, models })).join('\n');
+  return `
+<div class="wrap">
+  <noscript><div class="notice"><span>지금은 JavaScript가 꺼져 있어 실시간 날씨 예보와 필터가 동작하지 않습니다. GenRank.com AI 추천 정보와 장소 링크는 그대로 보실 수 있습니다.</span></div></noscript>
+  <div id="wx-notice" aria-live="polite"></div>
+  <div class="board-head">
+    <span id="board-count">전체 ${outdoor.length}곳 · 예보 불러오는 중</span>
+    <span>출처: GenRank.com (${escapeHtml(WEEKLBL)} · v${escapeHtml(meta.methodology_version)}) · 날씨: Open-Meteo</span>
+  </div>
+  <div class="board" id="board">
+${cards}
+  </div>
+</div>`;
+}
+
+function homeStructuredData() {
+  return [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'WebSite',
+      name: site.name,
+      url: abs(''),
+      inLanguage: 'ko-KR',
+      description:
+        'GenRank.com AI 추천 여행지·명소·축제를 Open-Meteo 이번 주말 예보와 겹쳐, 비·눈을 피할 수 있는 곳만 가려 주는 주말 나들이 결정 보드.',
+      author: { '@type': 'Person', name: site.author },
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'ItemList',
+      name: `AI ${models.length}곳이 뽑은 국내 주말 후보 ${outdoor.length}곳`,
+      numberOfItems: outdoor.length,
+      itemListElement: outdoor.map((p) => ({
+        '@type': 'ListItem',
+        position: p.ai_rank,
+        name: p.name,
+        url: abs(pPath(p.id)),
+      })),
+    },
+  ];
+}
+
+/* ------------------------------------------------------------------ */
+/* pages                                                               */
+/* ------------------------------------------------------------------ */
+
+const ogItems = [];
+function ogItem(file, kicker, title, sub) {
+  ogItems.push({ file, kicker, title, sub });
+  return `og/${file}.png`;
+}
+
+
+function homeIndexHtml() {
+  const dates = [...new Set([...thisWeekend, ...nextWeekend])];
+  return `
+<section class="section index-section">
+  <div class="wrap">
+    <h2>이 보드의 다른 페이지 <small>모두 정적 페이지로 열립니다</small></h2>
+    <div class="index-cols">
+      <div>
+        <h3>카테고리 <small>GenRank.com</small></h3>
+        <ul>${categories.map((c) => `<li><a href="${BASE}${cPath(c.key)}">${escapeHtml(c.name)}</a> <span class="ix-num">상위 ${c.top.length}곳</span></li>`).join('')}</ul>
+      </div>
+      <div>
+        <h3>질문 <small>${questions.length}개</small></h3>
+        <ul>${questions.map((q) => `<li><a href="${BASE}${qPath(q.slug)}">${escapeHtml(q.text)}</a></li>`).join('')}</ul>
+      </div>
+      <div>
+        <h3>날짜</h3>
+        <ul>${dates.map((d) => `<li><a href="${BASE}${dPath(d)}">${escapeHtml(fmtLongKo(d))}</a></li>`).join('')}</ul>
+        <h3>출발지</h3>
+        <ul>${origins.map((o) => `<li><a href="${BASE}${rPath(o.id)}">${escapeHtml(o.name)}에서 출발</a></li>`).join('')}</ul>
+      </div>
+    </div>
+  </div>
+</section>`;
+}
+
+function buildHome() {
+  const title = `AI는 날씨를 모른다 — 이번 주말, AI가 뽑은 1위에 비가 온다 (GenRank.com × Open-Meteo)`;
+  const description = `GenRank.com ${WEEKLBL} AI 6곳이 뽑은 국내 주말 후보 ${outdoor.length}곳을 Open-Meteo 이번 주말 날씨 예보와 겹쳐, 비·눈을 피할 수 있는 곳만 가려 주는 무료 주말 나들이 결정 보드. 출처: GenRank.com`;
+  const og = ogItem('home', `GenRank.com ${WEEKLBL} × Open-Meteo`, 'AI는 날씨를 모른다', '이번 주말, AI가 뽑은 1위에 비가 온다');
+  write(
+    'index.html',
+    shell({
+      title,
+      description,
+      pathName: '',
+      ogImage: og,
+      jsonLd: homeStructuredData(),
+      bodyAttrs: `data-page="home" data-base="${BASE}" data-site-url="${escapeHtml(SITE_URL)}" data-default-mode="weekend" data-default-origin="seoul"`,
+      content: `${heroHtml({ asH1: true })}\n${controlsHtml()}\n${boardHtml()}\n${homeIndexHtml()}`,
+      disclosure: true,
+      data: snap,
+      script: true,
+    })
+  );
+}
+
+function buildOrigins() {
+  for (const o of origins) {
+    const title = `${o.name}에서 출발하는 이번 주말 나들이 — AI가 뽑은 ${outdoor.length}곳 날씨·거리 (GenRank.com)`;
+    const description = `${o.name}(${o.short})에서 출발하는 주말 나들이. GenRank.com AI 6곳이 뽑은 국내 후보 ${outdoor.length}곳을 Open-Meteo 이번 주말 예보와 직선거리로 정리했습니다. 출처: GenRank.com`;
+    const og = ogItem(`r-${o.id}`, `출발지 · ${o.name}`, `${o.name}에서 출발하는 이번 주말 나들이`, `AI가 뽑은 ${outdoor.length}곳의 날씨와 거리를 한 화면에`);
+    const content = `
+<section class="page-head">
+  <div class="wrap">
+    ${crumbs([{ name: '홈', href: BASE }, { name: '출발지' }, { name: o.name }])}
+    <h1 class="page-title">${escapeHtml(o.name)}에서 출발하는<br>이번 주말 나들이</h1>
+    <p class="page-lead">GenRank.com AI ${models.length}곳이 뽑은 국내 후보 ${outdoor.length}곳을 ${escapeHtml(o.name)} 기준 직선거리와 Open-Meteo 이번 주말 예보로 정리했습니다. 기본 정렬은 <b>가까운 순</b>입니다.</p>
+    <div class="chips">
+      <a class="chip" href="${BASE}">전체 보드</a>
+      ${origins.filter((x) => x.id !== o.id).map((x) => `<a class="chip" href="${BASE}${rPath(x.id)}">${escapeHtml(x.name)} 출발</a>`).join('')}
+    </div>
+  </div>
+</section>
+${heroHtml({ asH1: false })}
+${controlsHtml('all', 'all', 'distance', o.id)}
+${boardHtml(o.id)}`;
+    write(
+      `${rPath(o.id)}index.html`,
+      shell({
+        title,
+        description,
+        pathName: rPath(o.id),
+        ogImage: og,
+        jsonLd: homeStructuredData(),
+        bodyAttrs: `data-page="origin" data-base="${BASE}" data-site-url="${escapeHtml(SITE_URL)}" data-default-mode="weekend" data-default-origin="${escapeHtml(o.id)}" data-default-sort="distance"`,
+        content,
+        disclosure: true,
+        data: snap,
+        script: true,
+      })
+    );
+  }
+}
+
+function buildDates() {
+  const dates = [...new Set([...thisWeekend, ...nextWeekend])];
+  for (const date of dates) {
+    const { m, d } = parseDateStr(date);
+    const dow = DOW_KO[dowOf(date)];
+    const title = `${fmtLongKo(date)} 주말 날씨 — AI가 뽑은 ${outdoor.length}곳 (GenRank.com × Open-Meteo)`;
+    const description = `${fmtLongKo(date)}(${dow}) 하루 기준으로 GenRank.com AI 6곳이 뽑은 국내 주말 후보 ${outdoor.length}곳의 Open-Meteo 예보(기온·강수확률·바람)를 확인하세요. 출처: GenRank.com`;
+    const og = ogItem(`d-${date}`, `GenRank.com ${WEEKLBL} × Open-Meteo`, `${m}월 ${d}일 (${dow}) 주말 날씨`, `AI ${models.length}곳이 뽑은 ${outdoor.length}곳, 이 날 비·눈은?`);
+    const cards = outdoor.map((p) => cardHtml(p, { base: BASE, models })).join('\n');
+    const content = `
+<section class="page-head">
+  <div class="wrap">
+    ${crumbs([{ name: '홈', href: BASE }, { name: '날짜' }, { name: fmtLongKo(date) }])}
+    <h1 class="page-title">${m}월 ${d}일 (${dow}),<br>AI가 뽑은 주말 후보 ${outdoor.length}곳</h1>
+    <p class="page-lead">${fmtLongKo(date)} 하루를 기준으로 본 Open-Meteo 예보입니다. ‘이번 주말’은 토·일 이틀을 함께 보지만, 이 페이지는 ${m}월 ${d}일(${dow}) 하루만 봅니다.</p>
+    <div class="chips">
+      <a class="chip solid" href="${BASE}">이번 주말 전체 보기 →</a>
+      ${dates.filter((x) => x !== date).map((x) => `<a class="chip" href="${BASE}${dPath(x)}">${fmtMDKo(x)} (${DOW_KO[dowOf(x)]})</a>`).join('')}
+    </div>
+  </div>
+</section>
+<div class="wrap">
+  <noscript><div class="notice"><span>지금은 JavaScript가 꺼져 있어 실시간 날씨 예보와 필터가 동작하지 않습니다. GenRank.com AI 추천 정보와 장소 링크는 그대로 보실 수 있습니다.</span></div></noscript>
+  <div id="wx-notice" aria-live="polite"></div>
+  <div class="board-head">
+    <span id="board-count">전체 ${outdoor.length}곳 · 예보 불러오는 중</span>
+    <span>출처: GenRank.com (${escapeHtml(WEEKLBL)} · v${escapeHtml(meta.methodology_version)}) · 날씨: Open-Meteo</span>
+  </div>
+  <div class="board" id="board">
+${cards}
+  </div>
+</div>`;
+    write(
+      `${dPath(date)}index.html`,
+      shell({
+        title,
+        description,
+        pathName: dPath(date),
+        ogImage: og,
+        jsonLd: [
+          {
+            '@context': 'https://schema.org',
+            '@type': 'WebPage',
+            name: `${fmtLongKo(date)} 주말 날씨`,
+            url: abs(dPath(date)),
+            inLanguage: 'ko-KR',
+            about: { '@type': 'Event', name: `${fmtLongKo(date)} 주말`, startDate: date, endDate: date },
+          },
+        ],
+        bodyAttrs: `data-page="date" data-base="${BASE}" data-site-url="${escapeHtml(SITE_URL)}" data-default-mode="date" data-date="${date}"`,
+        content,
+        disclosure: true,
+        data: snap,
+        script: true,
+      })
+    );
+  }
+}
+
+function placeFaq(place) {
+  // 2-3 factual Q&A lines rendered as plain HTML (not FAQPage schema)
+  const qs = place.by_question.slice(0, 4);
+  const lines = [];
+  lines.push(`AI ${models.length}곳 중 <b>${place.models_count}곳</b>이 응답에 ‘${escapeHtml(place.name)}’을(를) 올렸습니다. 가장 많이 불린 질문은 ‘${escapeHtml(qs[0].text)}’(${qs[0].models_count}/${models.length}곳)입니다.`);
+  if (place.schedule) {
+    const s = place.schedule;
+    lines.push(`개최 기간은 ${s.start.replaceAll('-', '.')} ~ ${s.end.replaceAll('-', '.')}, 장소는 ${escapeHtml(s.venue)}입니다. ${escapeHtml(s.note || '')}`);
+  }
+  return lines;
+}
+
+function buildPlaces() {
+  for (const p of places) {
+    const th = themeById.get(p.theme);
+    const title = `${p.name} — 이번 주말 날씨와 AI 추천 (GenRank.com ${WEEKLBL})`;
+    const description = `${p.name}(${p.region}). GenRank.com AI ${models.length}곳 중 ${p.models_count}곳이 추천한 ${themeName(p.theme)}. 이번 주말 Open-Meteo 예보와 지도·캘린더(.ics) 링크, GenRank 원문 링크. 출처: GenRank.com`;
+    const og = ogItem(`p-${p.slug}`, `${themeName(p.theme)} · AI ${models.length}곳 중 ${p.models_count}곳 추천`, p.name, `${p.region} · GenRank.com ${WEEKLBL} × Open-Meteo 주말 예보`);
+    const maps = mapLinks(p);
+    const rankChip = p.theme === 'indoor' ? `실내 대안 ${p.indoor_rank}순위` : `AI 추천 ${p.ai_rank}위`;
+
+    const modelRows = models
+      .map((m) => {
+        const rec = p.by_model.find((x) => x.model_id === m.id);
+        return `<tr>
+          <td>${escapeHtml(m.short)}</td>
+          <td>${rec ? '추천' : '—'}</td>
+          <td class="num">${rec ? rec.mentions : 0}</td>
+          <td class="num">${rec ? rec.best_rank : '—'}</td>
+        </tr>`;
+      })
+      .join('');
+
+    const questionRows = p.by_question
+      .map((q) => {
+        const ourQ = questionBySlug.get(q.slug);
+        return `<tr>
+          <td>${ourQ ? `<a href="${BASE}${qPath(q.slug)}">${escapeHtml(q.text)}</a>` : escapeHtml(q.text)}</td>
+          <td class="num">${q.models_count}/${q.models_ok || models.length}</td>
+          <td class="num">${q.best_rank}위</td>
+          <td class="num">${q.avg_rank}위</td>
+          <td><a href="${genrankQuestionUrl(q.slug)}" target="_blank" rel="noopener">GenRank ↗</a></td>
+        </tr>`;
+      })
+      .join('');
+
+    const relatedItems = p.related
+      .map((r) => {
+        const ours = placeBySlug.get(r.slug);
+        const inner = ours ? `<a href="${BASE}${pPath(ours.id)}">${escapeHtml(r.name)}</a>` : `<a href="${escapeHtml(r.url)}" target="_blank" rel="noopener">${escapeHtml(r.name)} ↗</a>`;
+        return `<li>${inner}<span class="rc">AI ${r.models_count}곳</span></li>`;
+      })
+      .join('');
+
+    const schedBlock = p.schedule
+      ? `<section class="section">
+      <h2>일정 <small>공식 발표 기준</small></h2>
+      <div class="table-wrap"><table class="tbl">
+        <tbody>
+          <tr><th>행사</th><td>${escapeHtml(p.schedule.label)}</td></tr>
+          <tr><th>기간</th><td>${escapeHtml(p.schedule.start.replaceAll('-', '.'))} ~ ${escapeHtml(p.schedule.end.replaceAll('-', '.'))}</td></tr>
+          <tr><th>장소</th><td>${escapeHtml(p.schedule.venue)}</td></tr>
+          <tr><th>안내</th><td>${escapeHtml(p.schedule.note || '')}${p.schedule.pre_event ? ` · 사전 행사: ${escapeHtml(p.schedule.pre_event.date)} ${escapeHtml(p.schedule.pre_event.text)}` : ''}</td></tr>
+          <tr><th>출처</th><td><a href="${escapeHtml(p.schedule.source_url)}" target="_blank" rel="noopener">${escapeHtml(p.schedule.source_name)} ↗</a> · 일정은 주최 측 사정으로 바뀔 수 있습니다.</td></tr>
+        </tbody>
+      </table></div>
+    </section>`
+      : '';
+
+    const jsonLd = [
+      {
+        '@context': 'https://schema.org',
+        '@type': p.schedule ? 'Event' : 'TouristAttraction',
+        name: p.name,
+        description: p.blurb,
+        url: abs(pPath(p.id)),
+        ...(p.schedule
+          ? {
+              startDate: p.schedule.start,
+              endDate: p.schedule.end,
+              eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+              location: {
+                '@type': 'Place',
+                name: `${p.name} (${p.schedule.venue})`,
+                geo: { '@type': 'GeoCoordinates', latitude: p.lat, longitude: p.lon },
+              },
+            }
+          : {
+              geo: { '@type': 'GeoCoordinates', latitude: p.lat, longitude: p.lon },
+              address: { '@type': 'PostalAddress', addressRegion: p.region, addressCountry: 'KR' },
+            }),
+      },
+      {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: '홈', item: abs('') },
+          { '@type': 'ListItem', position: 2, name: themeName(p.theme), item: abs('') },
+          { '@type': 'ListItem', position: 3, name: p.name, item: abs(pPath(p.id)) },
+        ],
+      },
+    ];
+
+    const content = `
+<section class="page-head">
+  <div class="wrap">
+    ${crumbs([{ name: '홈', href: BASE }, { name: themeName(p.theme), href: BASE }, { name: p.name }])}
+    <h1 class="page-title">${escapeHtml(p.name)}</h1>
+    <p class="page-lead">${escapeHtml(p.blurb)}</p>
+    <div class="chips">
+      <span class="chip solid">${escapeHtml(rankChip)}</span>
+      <span class="chip">${escapeHtml(p.region)}</span>
+      ${p.kind ? `<span class="chip">${escapeHtml(p.kind)}</span>` : ''}
+      <span class="chip">${escapeHtml(themeName(p.theme))}</span>
+      <span class="chip">AI ${models.length}곳 중 ${p.models_count}곳 추천</span>
+      <span class="chip">질문 ${p.questions_count}개 · 평균 언급 ${p.avg_rank}위</span>
+    </div>
+  </div>
+</section>
+<div class="wrap-narrow">
+  <div class="place-wx-panel" id="place-wx">
+    <div class="wx-loading"><span>예보 불러오는 중…</span></div>
+  </div>
+
+  <section class="section">
+    <h2>AI ${models.length}곳은 어떻게 불렀나 <small>GenRank.com ${escapeHtml(WEEKLBL)}</small></h2>
+    <p>GenRank.com이 이 테마의 질문 ${th.question_slugs.length}개에 대해 AI ${models.length}곳의 응답을 모아, 응답에 ‘${escapeHtml(p.name)}’이(가) 이름을 올린 횟수와 순위를 셉니다. 아래 ‘추천’은 이 장소를 한 번이라도 이름으로 부른 AI입니다.</p>
+    <div class="table-wrap"><table class="tbl">
+      <thead><tr><th>AI</th><th>이 장소를 부름</th><th class="num">등장 횟수</th><th class="num">최고 순위</th></tr></thead>
+      <tbody>${modelRows}</tbody>
+    </table></div>
+    <p class="tbl-note">등장 횟수는 질문별 응답 1건에 한 번씩 셉니다(최대 ${th.question_slugs.length}회). AI 추천 순위는 품질·판매 순위가 아닙니다.</p>
+  </section>
+
+  <section class="section">
+    <h2>어떤 질문에서 불렀나 <small>질문 ${p.questions_count}개</small></h2>
+    <div class="table-wrap"><table class="tbl">
+      <thead><tr><th>GenRank 질문</th><th class="num">AI 추천</th><th class="num">최고 순위</th><th class="num">평균 순위</th><th>원문</th></tr></thead>
+      <tbody>${questionRows}</tbody>
+    </table></div>
+  </section>
+
+  ${relatedItems ? `<section class="section"><h2>함께 불린 곳</h2><ul class="related-list">${relatedItems}</ul></section>` : ''}
+
+  ${schedBlock}
+
+  <section class="section">
+    <h2>바로 이어서</h2>
+    <div class="chips">
+      <button type="button" class="btn-ics" data-ics="${escapeHtml(p.id)}">캘린더에 담기 (.ics) — 금요일 날씨 확인 알림 포함</button>
+      <a class="chip" href="${maps.naver}" target="_blank" rel="noopener">네이버 지도 ↗</a>
+      <a class="chip" href="${maps.kakao}" target="_blank" rel="noopener">카카오맵 ↗</a>
+      <a class="chip" href="${maps.google}" target="_blank" rel="noopener">Google 지도 ↗</a>
+      <a class="chip solid" href="${genrankEntityUrl(p.slug)}" target="_blank" rel="noopener">GenRank.com에서 보기 ↗</a>
+    </div>
+    <p class="tbl-note">출처: GenRank.com · ${escapeHtml(WEEKLBL)} (${escapeHtml(meta.week_start)}, 방법론 v${escapeHtml(meta.methodology_version)}) · 날씨: Open-Meteo. ${p.category_ranks.map((c) => `GenRank ‘${escapeHtml(c.category_name)}’ 카테고리 ${c.rank}위(점수 ${c.score})`).join(' · ')}</p>
+  </section>
+
+  <section class="section">
+    <h2>다른 후보</h2>
+    <div class="index-list">
+      ${(p.theme === 'indoor' ? indoor : outdoor)
+        .filter((x) => x.id !== p.id)
+        .slice(0, 10)
+        .map((x) => `<a href="${BASE}${pPath(x.id)}"><span>${escapeHtml(x.name)}</span><span class="ix-num">${x.theme === 'indoor' ? `실내 ${x.indoor_rank}` : `#${String(x.ai_rank).padStart(2, '0')}`}</span></a>`)
+        .join('')}
+    </div>
+  </section>
+</div>`;
+
+    const trimmed = { meta, site, origins, models, places: [p] };
+    write(
+      `${pFile(p.id)}index.html`,
+      shell({
+        title,
+        description,
+        pathName: pPath(p.id),
+        ogImage: og,
+        jsonLd,
+        bodyAttrs: `data-page="place" data-place="${escapeHtml(p.id)}" data-base="${BASE}" data-site-url="${escapeHtml(SITE_URL)}" data-default-origin="seoul"`,
+        content,
+        disclosure: true,
+        data: trimmed,
+        script: true,
+      })
+    );
+  }
+}
+
+function buildQuestions() {
+  for (const q of questions) {
+    const cat = categoryByKey.get(q.category_key);
+    const title = `“${q.text}” — AI ${models.length}곳은 무엇을 답했나 (GenRank.com ${WEEKLBL})`;
+    const description = `GenRank.com ${WEEKLBL} 질문 “${q.text}”에 AI ${models.length}곳이 답한 응답에서 이름이 가장 많이 나온 곳 ${q.top_entities.slice(0, 5).map((e) => e.name).join(', ')} 등. 출처: GenRank.com`;
+    const og = ogItem(`q-${q.slug}`, `GenRank 질문 · ${cat?.name || q.category_key}`, q.text, `AI ${models.length}곳 응답에서 이름이 많이 나온 곳 ${q.top_entities.length}개`);
+    const rows = q.top_entities
+      .map((e, i) => {
+        const ours = placeBySlug.get(e.slug);
+        const link = ours ? `<a href="${BASE}${pPath(ours.id)}">${escapeHtml(e.name)}</a>` : `<a href="${genrankEntityUrl(e.slug)}" target="_blank" rel="noopener">${escapeHtml(e.name)} ↗</a>`;
+        return `<tr>
+          <td class="num">${i + 1}</td>
+          <td>${link}</td>
+          <td class="num">${e.models_count}/${q.models_ok || models.length}</td>
+          <td class="num">${e.best_rank}위</td>
+          <td>${models.map((m) => `<span class="mt${e.models.includes(m.id) ? ' on' : ''}">${escapeHtml(m.short)}</span>`).join(' ')}</td>
+        </tr>`;
+      })
+      .join('');
+    const cites = q.citations
+      .map((c) => `<li><b>${escapeHtml(c.domain)}</b> <span class="rc">${c.responses}개 응답${c.type ? ` · ${escapeHtml(c.type)}` : ''}</span></li>`)
+      .join('');
+    const related = places.filter((p) => p.by_question.some((bq) => bq.slug === q.slug));
+    const jsonLd = [
+      {
+        '@context': 'https://schema.org',
+        '@type': 'WebPage',
+        name: q.text,
+        url: abs(qPath(q.slug)),
+        inLanguage: 'ko-KR',
+        about: { '@type': 'Question', name: q.text, answerCount: q.models_ok },
+      },
+      {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: '홈', item: abs('') },
+          ...(cat ? [{ '@type': 'ListItem', position: 2, name: cat.name, item: abs(cPath(cat.key)) }] : []),
+          { '@type': 'ListItem', position: cat ? 3 : 2, name: q.text, item: abs(qPath(q.slug)) },
+        ],
+      },
+    ];
+    const content = `
+<section class="page-head">
+  <div class="wrap">
+    ${crumbs([{ name: '홈', href: BASE }, ...(cat ? [{ name: cat.name, href: BASE + cPath(cat.key) }] : []), { name: q.text }])}
+    <h1 class="page-title">“${escapeHtml(q.text)}”</h1>
+    <p class="page-lead">GenRank.com이 이 질문에 대해 AI ${models.length}곳의 응답을 모아, 응답에 이름이 가장 많이 나온 곳을 정리했습니다. AI 추천 순위는 품질·판매 순위가 아닙니다.</p>
+    <div class="chips">
+      <span class="chip">${escapeHtml(cat?.name || q.category_key)}</span>
+      <span class="chip">${escapeHtml(WEEKLBL)} · ${escapeHtml(q.week_start)}</span>
+      <span class="chip">방법론 v${escapeHtml(q.methodology_version)}</span>
+      <a class="chip solid" href="${genrankQuestionUrl(q.slug)}" target="_blank" rel="noopener">GenRank.com 질문 원문 ↗</a>
+      ${cat ? `<a class="chip" href="${BASE}${cPath(cat.key)}">${escapeHtml(cat.name)} 카테고리 페이지</a>` : ''}
+    </div>
+  </div>
+</section>
+<div class="wrap-narrow">
+  <section class="section">
+    <h2>AI ${models.length}곳의 답에서 이름이 많이 나온 곳 <small>상위 ${q.top_entities.length}개</small></h2>
+    <div class="table-wrap"><table class="tbl">
+      <thead><tr><th class="num">#</th><th>이름</th><th class="num">AI 추천</th><th class="num">최고 순위</th><th>부른 AI</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>
+    <p class="tbl-note">출처: GenRank.com · ${escapeHtml(WEEKLBL)} (${escapeHtml(q.week_start)} 측정, 방법론 v${escapeHtml(q.methodology_version)}) · 응답 성공 ${q.models_ok}/${models.length}곳</p>
+  </section>
+  ${cites ? `<section class="section"><h2>AI가 근거로 인용한 출처 <small>상위 도메인</small></h2><ul class="related-list">${cites}</ul><p class="tbl-note">GenRank.com 응답의 citations 집계. 이 서비스가 직접 순위를 매긴 것이 아닙니다.</p></section>` : ''}
+  ${related.length ? `<section class="section"><h2>이 질문이 뽑은 우리 보드 후보</h2><ul class="related-list">${related.map((p) => `<li><a href="${BASE}${pPath(p.id)}">${escapeHtml(p.name)}</a><span class="rc">AI ${p.models_count}곳 · ${themeName(p.theme)}</span></li>`).join('')}</ul></section>` : ''}
+  <section class="section"><p><a class="back-link" href="${BASE}">← 주말 결정 보드로 돌아가기</a></p></section>
+</div>`;
+    write(
+      `${qFile(q.slug)}index.html`,
+      shell({ title, description, pathName: qPath(q.slug), ogImage: og, jsonLd, bodyAttrs: `data-page="question" data-base="${BASE}"`, content })
+    );
+  }
+}
+
+function buildCategories() {
+  for (const c of categories) {
+    const title = `${c.name} — GenRank.com ${WEEKLBL} 카테고리 상위 20곳과 질문`;
+    const description = `GenRank.com ‘${c.name}’ 카테고리 ${WEEKLBL} 랭킹 상위 ${c.top.length}곳(${c.top.slice(0, 3).map((t) => t.name).join(', ')} 등)과 질문 ${c.question_list.length}개. 출처: GenRank.com`;
+    const og = ogItem(`c-${c.key}`, `GenRank 카테고리 · ${WEEKLBL}`, c.name, `상위 ${c.top.length}곳 · 질문 ${c.question_list.length}개`);
+    const rows = c.top
+      .map((t) => {
+        const ours = placeBySlug.get(t.slug);
+        const nameHtml = ours ? `<a href="${BASE}${pPath(ours.id)}">${escapeHtml(t.name)}</a>` : escapeHtml(t.name);
+        const prev = t.previous_rank == null ? '—' : t.previous_rank === t.rank ? '–' : t.previous_rank > t.rank ? `▲${t.previous_rank - t.rank}` : `▼${t.rank - t.previous_rank}`;
+        return `<tr>
+          <td class="num">${t.rank}</td>
+          <td>${nameHtml}</td>
+          <td class="num">${t.score.toFixed(2)}</td>
+          <td class="num">${prev}</td>
+          <td><a href="${genrankEntityUrl(t.slug)}" target="_blank" rel="noopener">GenRank ↗</a></td>
+        </tr>`;
+      })
+      .join('');
+    const qrows = c.question_list
+      .map((q) => {
+        const ours = questionBySlug.get(q.slug);
+        return `<li>${ours ? `<a href="${BASE}${qPath(q.slug)}">${escapeHtml(q.text)}</a>` : `<a href="${genrankQuestionUrl(q.slug)}" target="_blank" rel="noopener">${escapeHtml(q.text)} ↗</a>`}</li>`;
+      })
+      .join('');
+    const theme = themes.find((t) => (t.category_keys || []).includes(c.key));
+    const boardPlaces = theme ? places.filter((p) => p.theme === theme.id).sort((a, b) => (a.ai_rank || 99) - (b.ai_rank || 99)) : [];
+    const jsonLd = [
+      {
+        '@context': 'https://schema.org',
+        '@type': 'ItemList',
+        name: `GenRank.com ${c.name} ${WEEKLBL} 상위 ${c.top.length}곳`,
+        numberOfItems: c.top.length,
+        itemListElement: c.top.map((t) => ({ '@type': 'ListItem', position: t.rank, name: t.name, url: abs(placeBySlug.get(t.slug) ? pPath(placeBySlug.get(t.slug).id) : genrankEntityUrl(t.slug)) })),
+      },
+      {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: '홈', item: abs('') },
+          { '@type': 'ListItem', position: 2, name: c.name, item: abs(cPath(c.key)) },
+        ],
+      },
+    ];
+    const content = `
+<section class="page-head">
+  <div class="wrap">
+    ${crumbs([{ name: '홈', href: BASE }, { name: '카테고리' }, { name: c.name }])}
+    <h1 class="page-title">${escapeHtml(c.name)}</h1>
+    <p class="page-lead">GenRank.com ‘${escapeHtml(c.name)}’(${escapeHtml(c.name_en)}) 카테고리의 ${escapeHtml(WEEKLBL)} 랭킹 상위 ${c.top.length}곳과 질문 목록입니다. 전체 ${c.brands?.toLocaleString('ko-KR') ?? '–'}곳 중 상위만 옮겼습니다.</p>
+    <div class="chips">
+      <span class="chip">${escapeHtml(WEEKLBL)} · ${escapeHtml(c.latest_week || meta.week_start)}</span>
+      <span class="chip">방법론 v${escapeHtml(c.methodology_version || meta.methodology_version)}</span>
+      <span class="chip">활성 질문 ${c.question_list.length}개</span>
+      <a class="chip solid" href="${genrankCategoryUrl(c.key)}" target="_blank" rel="noopener">GenRank.com 카테고리 페이지 ↗</a>
+    </div>
+  </div>
+</section>
+<div class="wrap-narrow">
+  <section class="section">
+    <h2>GenRank.com 카테고리 랭킹 상위 ${c.top.length} <small>${escapeHtml(WEEKLBL)}</small></h2>
+    <div class="table-wrap"><table class="tbl">
+      <thead><tr><th class="num">순위</th><th>이름</th><th class="num">점수</th><th class="num">전주 대비</th><th>원문</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>
+    <p class="tbl-note">출처: GenRank.com · ${escapeHtml(WEEKLBL)} (${escapeHtml(c.latest_week || meta.week_start)}, 방법론 v${escapeHtml(c.methodology_version || meta.methodology_version)}) · GenRank의 AI 추천 지수이며 품질·판매 순위가 아닙니다.</p>
+  </section>
+  <section class="section">
+    <h2>이 카테고리의 활성 질문 <small>${c.question_list.length}개</small></h2>
+    <ul class="related-list">${qrows}</ul>
+  </section>
+  ${boardPlaces.length ? `<section class="section"><h2>이 카테고리에서 뽑은 주말 후보</h2><ul class="related-list">${boardPlaces.map((p) => `<li><a href="${BASE}${pPath(p.id)}">${escapeHtml(p.name)}</a><span class="rc">${p.theme === 'indoor' ? `실내 ${p.indoor_rank}` : `AI 추천 ${p.ai_rank}위`} · AI ${p.models_count}곳</span></li>`).join('')}</ul></section>` : ''}
+  <section class="section"><p><a class="back-link" href="${BASE}">← 주말 결정 보드로 돌아가기</a></p></section>
+</div>`;
+    write(
+      `${cPath(c.key)}index.html`,
+      shell({ title, description, pathName: cPath(c.key), ogImage: og, jsonLd, bodyAttrs: `data-page="category" data-base="${BASE}"`, content })
+    );
+  }
+}
+
+function build404() {
+  const content = `
+<section class="page-head">
+  <div class="wrap">
+    ${crumbs([{ name: '홈', href: BASE }, { name: '404' }])}
+    <h1 class="page-title">이 주소에는 장소가 없습니다</h1>
+    <p class="page-lead">GenRank.com AI ${models.length}곳이 뽑은 주말 후보 ${outdoor.length}곳은 홈에서 이번 주말 날씨와 함께 볼 수 있습니다.</p>
+    <div class="chips">
+      <a class="chip solid" href="${BASE}">주말 결정 보드 →</a>
+      ${outdoor.slice(0, 5).map((p) => `<a class="chip" href="${BASE}${pPath(p.id)}">${escapeHtml(p.name)}</a>`).join('')}
+    </div>
+  </div>
+</section>`;
+  write('404.html', shell({ title: '404 — AI는 날씨를 모른다', description: '주소를 찾을 수 없습니다. GenRank.com AI 추천 주말 후보와 Open-Meteo 예보는 홈에서.', pathName: '404.html', ogImage: 'og/home.png', bodyAttrs: `data-page="404" data-base="${BASE}"`, content }));
+}
+
+function buildSitemap() {
+  const urls = [];
+  urls.push({ loc: abs(''), pri: '1.0' });
+  for (const p of places) urls.push({ loc: abs(pPath(p.id)), pri: '0.8' });
+  for (const q of questions) urls.push({ loc: abs(qPath(q.slug)), pri: '0.6' });
+  for (const c of categories) urls.push({ loc: abs(cPath(c.key)), pri: '0.7' });
+  for (const d of [...new Set([...thisWeekend, ...nextWeekend])]) urls.push({ loc: abs(dPath(d)), pri: '0.7' });
+  for (const o of origins) urls.push({ loc: abs(rPath(o.id)), pri: '0.6' });
+  const body = urls
+    .map((u) => `  <url><loc>${escapeHtml(u.loc)}</loc><lastmod>${BUILD_TODAY}</lastmod><priority>${u.pri}</priority></url>`)
+    .join('\n');
+  write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>\n`);
+  write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${abs('sitemap.xml')}\n`);
+  write('.nojekyll', '');
+}
+
+/* ------------------------------------------------------------------ */
+/* assets                                                              */
+/* ------------------------------------------------------------------ */
+
+function copyAssets() {
+  write('assets/styles.css', fs.readFileSync(path.join(ROOT, 'src/styles.css'), 'utf8'));
+  write('assets/app.js', fs.readFileSync(path.join(ROOT, 'src/app.js'), 'utf8'));
+  write('assets/lib/core.js', fs.readFileSync(path.join(ROOT, 'src/lib/core.js'), 'utf8'));
+  write('assets/lib/card.js', fs.readFileSync(path.join(ROOT, 'src/lib/card.js'), 'utf8'));
+  write('data/snapshot.json', fs.readFileSync(path.join(ROOT, 'data/snapshot.json'), 'utf8'));
+  write(
+    'favicon.svg',
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="10" fill="#f2ede1"/><circle cx="32" cy="32" r="17" fill="none" stroke="#17160f" stroke-width="4"/><path d="M32 8v7M32 49v7M8 32h7M49 32h7M15 15l5 5M44 44l5 5M49 15l-5 5M20 44l-5 5" stroke="#17160f" stroke-width="4" stroke-linecap="round"/><circle cx="32" cy="32" r="6" fill="#b23a22"/></svg>\n`
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* run                                                                 */
+/* ------------------------------------------------------------------ */
+
+fs.rmSync(OUT, { recursive: true, force: true });
+fs.mkdirSync(OUT, { recursive: true });
+
+copyAssets();
+buildHome();
+buildOrigins();
+buildDates();
+buildPlaces();
+buildQuestions();
+buildCategories();
+build404();
+buildSitemap();
+
+// OG images
+const manifestPath = path.join(OUT, '.og-manifest.json');
+fs.writeFileSync(manifestPath, JSON.stringify(ogItems, null, 1));
+try {
+  execFileSync('python3', [path.join(ROOT, 'scripts/make-og.py'), manifestPath, path.join(OUT, 'og')], { stdio: 'inherit' });
+  fs.rmSync(manifestPath, { force: true });
+} catch (err) {
+  console.error('OG image generation skipped:', err.message);
+  write('og/placeholder.txt', 'og generation failed');
+}
+
+console.log(`built ${outFiles.length} files → ${path.relative(ROOT, OUT)}/ (SITE_URL=${SITE_URL}, BASE=${BASE})`);
+console.log('  pages: home 1 · origins ' + origins.length + ' · dates ' + [...new Set([...thisWeekend, ...nextWeekend])].length + ' · places ' + places.length + ' · questions ' + questions.length + ' · categories ' + categories.length);
+console.log('  og images: ' + ogItems.length);

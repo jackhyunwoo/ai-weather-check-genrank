@@ -1,0 +1,613 @@
+{
+  "site": {
+    "name": "AI는 날씨를 모른다",
+    "tagline": "이번 주말, AI가 뽑은 1위에 비가 온다",
+    "author": "HW Dev",
+    "repo": "https://github.com/jackhyunwoo/ai-weather-check-genrank",
+    "genrank_home": "https://www.genrank.com/ko-kr",
+    "contest_home": "https://www.genrank.com/ko-kr/contest"
+  },
+  "origins": [
+    {
+      "id": "seoul",
+      "name": "서울/수도권",
+      "short": "서울",
+      "lat": 37.5668,
+      "lon": 126.9784
+    },
+    {
+      "id": "gangwon",
+      "name": "강원",
+      "short": "춘천",
+      "lat": 37.8858,
+      "lon": 127.7298
+    },
+    {
+      "id": "chungcheong",
+      "name": "대전/충청",
+      "short": "대전",
+      "lat": 36.3506,
+      "lon": 127.385
+    },
+    {
+      "id": "jeolla",
+      "name": "광주/전라",
+      "short": "광주",
+      "lat": 35.1596,
+      "lon": 126.8494
+    },
+    {
+      "id": "gyeongbuk",
+      "name": "대구/경북",
+      "short": "대구",
+      "lat": 35.8715,
+      "lon": 128.6019
+    },
+    {
+      "id": "gyeongnam",
+      "name": "부산/경남",
+      "short": "부산",
+      "lat": 35.1799,
+      "lon": 129.0752
+    },
+    {
+      "id": "jeju",
+      "name": "제주",
+      "short": "제주",
+      "lat": 33.4998,
+      "lon": 126.5313
+    }
+  ],
+  "categories": [
+    "places-travel-attractions",
+    "places-travel-mountains",
+    "places-travel-parks",
+    "events-cultural"
+  ],
+  "themes": [
+    {
+      "id": "attraction",
+      "name": "관광 명소",
+      "lead": "‘국내 관광 명소 추천해 줘’를 비롯한 6개 질문에서 AI 6곳이 이름을 많이 부른 국내 명소 8곳.",
+      "category_keys": [
+        "places-travel-attractions"
+      ],
+      "question_slugs": [
+        "travel-attractions-best-general",
+        "attractions-families-ko",
+        "travel-attractions-best-general-4",
+        "travel-attractions-best-general-3",
+        "travel-attractions-best-general-2",
+        "landmarks-must-see-travelers-ko"
+      ]
+    },
+    {
+      "id": "mountain",
+      "name": "산·국립공원",
+      "lead": "등산·겨울 눈꽃·국립공원 질문 7개에서 AI 6곳이 이름을 많이 부른 산 6곳.",
+      "category_keys": [
+        "places-travel-mountains",
+        "places-travel-parks"
+      ],
+      "question_slugs": [
+        "mountains-hiking-ko",
+        "mountain-trails-beginners-ko",
+        "travel-mountains-best-general",
+        "travel-mountains-best-general-2",
+        "hiking-destinations-breathtaking-ko",
+        "national-parks-have-stunning-scenery-ko",
+        "national-parks-wildlife-ko"
+      ]
+    },
+    {
+      "id": "festival",
+      "name": "겨울 축제",
+      "lead": "‘겨울 축제 추천해 줘’와 ‘국내 지역 축제’ 질문에서 뽑힌 겨울 축제 6곳. 공식 개최일과 겹쳐 봅니다.",
+      "category_keys": [
+        "events-cultural"
+      ],
+      "question_slugs": [
+        "cultural-best-general-5",
+        "cultural-best-general"
+      ]
+    },
+    {
+      "id": "indoor",
+      "name": "실내 대안",
+      "lead": "‘비 오는 날 가기 좋은 실내 명소’와 ‘요즘 볼 만한 전시회’ 질문에서 뽑은 실내 6곳.",
+      "category_keys": [
+        "places-travel-attractions"
+      ],
+      "question_slugs": [
+        "travel-attractions-best-general-2",
+        "cultural-best-general-6"
+      ]
+    }
+  ],
+  "places": [
+    {
+      "id": "n서울타워",
+      "slug": "n서울타워",
+      "name": "N서울타워",
+      "kind": "전망대",
+      "theme": "attraction",
+      "region": "서울 중구",
+      "lat": 37.5512,
+      "lon": 126.9882,
+      "map_query": "N서울타워 서울 중구",
+      "blurb": "남산 정상의 서울 대표 전망대. 낮에는 도심 전경, 밤에는 야경 명소로 꼽힙니다.",
+      "related": [
+        "낙산공원",
+        "반포한강공원"
+      ]
+    },
+    {
+      "id": "서울숲",
+      "slug": "서울숲",
+      "name": "서울숲",
+      "kind": "도심 공원",
+      "theme": "attraction",
+      "region": "서울 성동구",
+      "lat": 37.5446,
+      "lon": 127.0398,
+      "map_query": "서울숲 성동구",
+      "blurb": "뚝섬 한강변의 도심 공원. 산책·피크닉 코스로 ‘데이트 명소’ 질문에 함께 오릅니다.",
+      "related": [
+        "더서울라이티움",
+        "성수동-카페거리"
+      ]
+    },
+    {
+      "id": "낙산공원",
+      "slug": "낙산공원",
+      "name": "낙산공원",
+      "kind": "공원·성곽길",
+      "theme": "attraction",
+      "region": "서울 종로구",
+      "lat": 37.5805,
+      "lon": 127.0076,
+      "map_query": "낙산공원 종로구",
+      "blurb": "한양도성 성곽길을 따라 서울 도심을 내려다보는 종로의 공원. 야경 명소로 자주 불립니다.",
+      "related": [
+        "n서울타워",
+        "북촌-한옥마을"
+      ]
+    },
+    {
+      "id": "북촌 한옥마을",
+      "slug": "북촌-한옥마을",
+      "name": "북촌 한옥마을",
+      "kind": "한옥 마을",
+      "theme": "attraction",
+      "region": "서울 종로구",
+      "lat": 37.5824,
+      "lon": 126.9859,
+      "map_query": "북촌 한옥마을 종로구",
+      "blurb": "경복궁·창덕궁 사이의 한옥 골목. 산책과 사진 코스로 꼽힙니다.",
+      "related": [
+        "경복궁",
+        "국립현대미술관-서울"
+      ]
+    },
+    {
+      "id": "강릉",
+      "slug": "강릉",
+      "name": "강릉",
+      "kind": "동해안 여행지",
+      "theme": "attraction",
+      "region": "강원 강릉시",
+      "lat": 37.7518,
+      "lon": 128.8759,
+      "map_query": "강릉시 강원",
+      "blurb": "동해안 대표 여행지. 바다와 커피거리, 오죽헌이 ‘국내 관광 명소’ 질문 상위에 함께 오릅니다.",
+      "related": [
+        "속초",
+        "제주-올레길"
+      ]
+    },
+    {
+      "id": "경주",
+      "slug": "경주",
+      "name": "경주",
+      "kind": "역사 도시",
+      "theme": "attraction",
+      "region": "경북 경주시",
+      "lat": 35.8561,
+      "lon": 129.2254,
+      "map_query": "경주시 경북",
+      "blurb": "천년 고도. 불국사·첨성대·대릉원·동궁과 월지·황리단길이 같은 질문에서 함께 불립니다.",
+      "related": [
+        "불국사",
+        "첨성대",
+        "대릉원",
+        "동궁과-월지",
+        "황리단길"
+      ]
+    },
+    {
+      "id": "부산",
+      "slug": "부산",
+      "name": "부산",
+      "kind": "항구 도시",
+      "theme": "attraction",
+      "region": "부산",
+      "lat": 35.1799,
+      "lon": 129.0752,
+      "map_query": "부산광역시",
+      "blurb": "해운대·광안리·광안대교가 함께 불리는 바다 도시. 겨울 빛축제도 이곳에서 열립니다.",
+      "related": [
+        "광안리",
+        "광안대교",
+        "부산-엑스-더-스카이"
+      ]
+    },
+    {
+      "id": "제주",
+      "slug": "제주",
+      "name": "제주",
+      "kind": "섬 여행지",
+      "theme": "attraction",
+      "region": "제주 제주시",
+      "lat": 33.4998,
+      "lon": 126.5313,
+      "map_query": "제주시 제주",
+      "blurb": "한라산·성산일출봉·올레길이 함께 불리는 섬 여행지. 날씨가 하루 이틀 사이에 크게 바뀝니다.",
+      "related": [
+        "성산일출봉",
+        "제주-올레길"
+      ]
+    },
+    {
+      "id": "설악산",
+      "slug": "설악산",
+      "name": "설악산",
+      "kind": "산",
+      "theme": "mountain",
+      "region": "강원 속초·양양·인제",
+      "lat": 38.1192,
+      "lon": 128.4655,
+      "map_query": "설악산국립공원",
+      "blurb": "대청봉과 울산바위, 권금성 케이블카. 등산·단풍·겨울 눈꽃 산행 질문에 모두 오릅니다.",
+      "related": [
+        "설악산-국립공원",
+        "주왕산",
+        "오대산"
+      ]
+    },
+    {
+      "id": "지리산",
+      "slug": "지리산",
+      "name": "지리산",
+      "kind": "산",
+      "theme": "mountain",
+      "region": "전남 구례·전북 남원·경남 하동",
+      "lat": 35.3372,
+      "lon": 127.7306,
+      "map_query": "지리산국립공원",
+      "blurb": "천왕봉과 노고단, 둘레길. ‘국립공원 경관’과 ‘야생동물’ 질문에 함께 불립니다.",
+      "related": [
+        "한려해상-국립공원",
+        "오대산",
+        "덕유산"
+      ]
+    },
+    {
+      "id": "한라산",
+      "slug": "한라산",
+      "name": "한라산",
+      "kind": "산",
+      "theme": "mountain",
+      "region": "제주 서귀포시",
+      "lat": 33.3614,
+      "lon": 126.5294,
+      "map_query": "한라산국립공원",
+      "blurb": "백록담과 성판악·관음사 코스. ‘겨울 눈꽃 산행’과 국립공원 질문에 꼽힙니다.",
+      "related": [
+        "한라산-국립공원",
+        "제주",
+        "성산일출봉"
+      ]
+    },
+    {
+      "id": "덕유산",
+      "slug": "덕유산",
+      "name": "덕유산",
+      "kind": "산",
+      "theme": "mountain",
+      "region": "전북 무주·경남 거창",
+      "lat": 35.86,
+      "lon": 127.7465,
+      "map_query": "덕유산국립공원 향적봉",
+      "blurb": "향적봉과 곤돌라, 무주 덕유산리조트. ‘겨울 눈꽃 산행’ 질문의 대표 산으로 꼽힙니다.",
+      "related": [
+        "지리산",
+        "소백산",
+        "오대산"
+      ]
+    },
+    {
+      "id": "북한산",
+      "slug": "북한산",
+      "name": "북한산",
+      "kind": "산",
+      "theme": "mountain",
+      "region": "서울·경기 고양",
+      "lat": 37.6586,
+      "lon": 126.978,
+      "map_query": "북한산 백운대",
+      "blurb": "백운대·인수봉·만경대. 서울에서 가장 가까운 국립공원 산입니다.",
+      "related": [
+        "북한산-둘레길",
+        "인왕산",
+        "도봉산"
+      ]
+    },
+    {
+      "id": "주왕산",
+      "slug": "주왕산",
+      "name": "주왕산",
+      "kind": "산·국립공원",
+      "theme": "mountain",
+      "region": "경북 청송군",
+      "lat": 36.3939,
+      "lon": 129.142,
+      "map_query": "주왕산국립공원",
+      "blurb": "기암절벽과 대전사·주산지. ‘단풍 구경’과 ‘국립공원 경관’ 질문에 함께 불립니다.",
+      "related": [
+        "주왕산-국립공원",
+        "설악산",
+        "태백산"
+      ]
+    },
+    {
+      "id": "화천 산천어축제",
+      "slug": "화천-산천어축제",
+      "name": "화천 산천어축제",
+      "kind": "겨울 축제",
+      "theme": "festival",
+      "region": "강원 화천군 화천천",
+      "lat": 38.1059,
+      "lon": 127.7106,
+      "map_query": "화천천 화천읍",
+      "blurb": "화천천 얼음낚시·맨손잡기. 2027년 1월 9일~31일 개최, 12월 26일 선등거리 점등식이 먼저 열립니다.",
+      "related": [
+        "평창-송어축제",
+        "서울윈터페스티벌"
+      ],
+      "schedule": {
+        "label": "2027 얼음나라 화천 산천어축제",
+        "start": "2027-01-09",
+        "end": "2027-01-31",
+        "venue": "화천천 일원 (강원 화천군 화천읍)",
+        "source_name": "문화체육관광부 지역축제",
+        "source_url": "https://www.mcst.go.kr/site/s_culture/festival/festivalView.jsp?pRo=3&pSeq=12089",
+        "note": "12월 26일(토) 선등거리 점등식과 실내얼음조각광장(서화산 다목적광장)이 먼저 문을 엽니다.",
+        "pre_event": {
+          "date": "2026-12-26",
+          "text": "선등거리 점등식 · 실내얼음조각광장 개장"
+        }
+      }
+    },
+    {
+      "id": "평창 송어축제",
+      "slug": "평창-송어축제",
+      "name": "평창 송어축제",
+      "kind": "겨울 축제",
+      "theme": "festival",
+      "region": "강원 평창군 진부면",
+      "lat": 37.6331,
+      "lon": 128.557,
+      "map_query": "평창송어축제장 진부면",
+      "blurb": "진부면 오대천 송어 얼음낚시·맨손잡기. 2027년 1월 8일~2월 9일 개최.",
+      "related": [
+        "화천-산천어축제",
+        "홍천강-꽁꽁축제"
+      ],
+      "schedule": {
+        "label": "2027 평창송어축제",
+        "start": "2027-01-08",
+        "end": "2027-02-09",
+        "venue": "진부면 오대천 평창송어축제장",
+        "source_name": "평창송어축제 공식 누리집",
+        "source_url": "https://festival700.or.kr/",
+        "note": "운영 09:00~17:00 (2월 9일은 14:00까지). 기상에 따라 바뀔 수 있습니다."
+      }
+    },
+    {
+      "id": "서울 빛초롱 축제",
+      "slug": "서울-빛초롱-축제",
+      "name": "서울 빛초롱 축제",
+      "kind": "빛 축제",
+      "theme": "festival",
+      "region": "서울 중구 청계천",
+      "lat": 37.5692,
+      "lon": 126.978,
+      "map_query": "청계광장 중구",
+      "blurb": "청계천(청계광장~삼일교) 한지 등·미디어아트 전시. 12월 11일~1월 31일 매일 18~23시.",
+      "related": [
+        "서울윈터페스티벌",
+        "서울라이트-광화문"
+      ],
+      "schedule": {
+        "label": "2026 서울빛초롱축제",
+        "start": "2026-12-11",
+        "end": "2027-01-31",
+        "venue": "청계천 청계광장~삼일교",
+        "source_name": "서울 공식 관광정보(Visit Seoul)",
+        "source_url": "https://korean.visitseoul.net/events/2026SeoulLanternFestival/KOPi0rhml",
+        "note": "매일 18:00~23:00 · 무료."
+      }
+    },
+    {
+      "id": "해운대 빛축제",
+      "slug": "해운대-빛축제",
+      "name": "해운대 빛축제",
+      "kind": "빛 축제",
+      "theme": "festival",
+      "region": "부산 해운대구",
+      "lat": 35.1592,
+      "lon": 129.159,
+      "map_query": "해운대해수욕장 부산",
+      "blurb": "해운대해수욕장·구남로 빛 조형물과 미디어아트. 11월 28일~1월 10일 매일 18~23시, 무료.",
+      "related": [
+        "부산",
+        "광안리"
+      ],
+      "schedule": {
+        "label": "제13회 해운대빛축제",
+        "start": "2026-11-28",
+        "end": "2027-01-10",
+        "venue": "해운대해수욕장·해운대스퀘어(구남로) 일원",
+        "source_name": "해운대구청 문화관광",
+        "source_url": "https://www.haeundae.go.kr/index.do?menuCd=DOM_000000309006001000",
+        "note": "매일 18:00~23:00 · 입장 무료."
+      }
+    },
+    {
+      "id": "서울윈터페스티벌",
+      "slug": "서울윈터페스티벌",
+      "name": "서울윈터페스티벌",
+      "kind": "겨울 축제",
+      "theme": "festival",
+      "region": "서울 종로구 광화문광장",
+      "lat": 37.5728,
+      "lon": 126.9769,
+      "map_query": "광화문광장 종로구",
+      "blurb": "광화문광장·청계천·DDP·서울광장 일대 겨울 축제. 12월 11일~1월 31일.",
+      "related": [
+        "서울-빛초롱-축제",
+        "서울라이트-광화문"
+      ],
+      "schedule": {
+        "label": "2026 서울윈터페스티벌",
+        "start": "2026-12-11",
+        "end": "2027-01-31",
+        "venue": "광화문광장·청계천·서울광장·DDP·보신각·뚝섬한강공원",
+        "source_name": "서울특별시 보도자료",
+        "source_url": "https://news.seoul.go.kr/culture/archives/535603",
+        "note": "광화문 마켓·서울라이트 광화문은 1월 10일까지, 미디어파사드는 1월 3일까지."
+      }
+    },
+    {
+      "id": "함평 겨울빛축제",
+      "slug": "함평-겨울빛축제",
+      "name": "함평 겨울빛축제",
+      "kind": "빛 축제",
+      "theme": "festival",
+      "region": "전남 함평군",
+      "lat": 35.0546,
+      "lon": 126.5219,
+      "map_query": "함평엑스포공원",
+      "blurb": "함평엑스포공원 빛 조형물·미디어아트. 12월 18일~31일(야간경관은 1월 17일까지).",
+      "related": [
+        "화천-산천어축제",
+        "서울-빛초롱-축제"
+      ],
+      "schedule": {
+        "label": "2026 함평 겨울빛축제",
+        "start": "2026-12-18",
+        "end": "2026-12-31",
+        "venue": "함평엑스포공원 및 함평읍 시가지",
+        "source_name": "함평축제관광재단",
+        "source_url": "https://www.hpftf.or.kr/contentsView.do?pageId=www259",
+        "note": "운영 16:00~21:00 · 야간경관은 2027년 1월 17일까지 유지."
+      }
+    },
+    {
+      "id": "국립중앙박물관",
+      "slug": "국립중앙박물관",
+      "name": "국립중앙박물관",
+      "kind": "박물관",
+      "theme": "indoor",
+      "region": "서울 용산구",
+      "lat": 37.524,
+      "lon": 126.9803,
+      "map_query": "국립중앙박물관 용산구",
+      "blurb": "용산의 국립 박물관. ‘비 오는 날 가기 좋은 실내 명소’와 ‘요즘 볼 만한 전시회’ 질문에 모두 올랐습니다.",
+      "related": [
+        "국립현대미술관-서울",
+        "서울시립미술관-본관"
+      ]
+    },
+    {
+      "id": "코엑스 아쿠아리움",
+      "slug": "코엑스-아쿠아리움",
+      "name": "코엑스 아쿠아리움",
+      "kind": "아쿠아리움",
+      "theme": "indoor",
+      "region": "서울 강남구",
+      "lat": 37.5132,
+      "lon": 127.0586,
+      "map_query": "코엑스 아쿠아리움 삼성동",
+      "blurb": "삼성동 코엑스의 실내 아쿠아리움. 비 오는 날 실내 명소 질문에서 높게 불렸습니다.",
+      "related": [
+        "별마당-도서관-starfield-library",
+        "롯데월드-어드벤처"
+      ]
+    },
+    {
+      "id": "서울식물원",
+      "slug": "서울식물원",
+      "name": "서울식물원",
+      "kind": "식물원",
+      "theme": "indoor",
+      "region": "서울 강서구",
+      "lat": 37.5711,
+      "lon": 126.8347,
+      "map_query": "서울식물원 강서구",
+      "blurb": "가양의 식물원. 온실과 야외 정원이 함께 있고, ‘데이트 명소’ 질문에도 올랐습니다.",
+      "related": [
+        "국립중앙박물관",
+        "서울숲"
+      ]
+    },
+    {
+      "id": "더서울라이티움",
+      "slug": "더서울라이티움",
+      "name": "더서울라이티움",
+      "kind": "미디어아트 전시관",
+      "theme": "indoor",
+      "region": "서울 성동구",
+      "lat": 37.5457,
+      "lon": 127.0427,
+      "map_query": "더서울라이티움 성수동",
+      "blurb": "서울숲 옆 갤러리아포레의 복합 전시관. 미디어아트 상설 전시가 있습니다.",
+      "related": [
+        "서울숲",
+        "서울시립미술관-본관"
+      ]
+    },
+    {
+      "id": "서울시립미술관 본관",
+      "slug": "서울시립미술관-본관",
+      "name": "서울시립미술관 본관",
+      "kind": "미술관",
+      "theme": "indoor",
+      "region": "서울 중구 정동",
+      "lat": 37.5642,
+      "lon": 126.9738,
+      "map_query": "서울시립미술관 본관 덕수궁길",
+      "blurb": "덕수궁길의 시립 미술관. ‘요즘 볼 만한 전시회’ 질문에 올랐습니다.",
+      "related": [
+        "국립현대미술관-서울",
+        "국립중앙박물관"
+      ]
+    },
+    {
+      "id": "국립현대미술관 서울",
+      "slug": "국립현대미술관-서울",
+      "name": "국립현대미술관 서울",
+      "kind": "미술관",
+      "theme": "indoor",
+      "region": "서울 종로구",
+      "lat": 37.5796,
+      "lon": 126.9804,
+      "map_query": "국립현대미술관 서울관",
+      "blurb": "경복궁 옆 북촌의 국립현대미술관 서울관. 전시회 질문에 함께 불렸습니다.",
+      "related": [
+        "국립현대미술관-덕수궁관",
+        "서울시립미술관-본관"
+      ]
+    }
+  ]
+}

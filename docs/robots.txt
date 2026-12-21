@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://jackhyunwoo.github.io/ai-weather-check-genrank/sitemap.xml

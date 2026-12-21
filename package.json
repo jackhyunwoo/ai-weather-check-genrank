@@ -1,0 +1,15 @@
+{
+  "name": "ai-weather-check-genrank",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "AI는 날씨를 모른다 — GenRank.com AI 추천 주말 후보 × Open-Meteo 실시간 예보",
+  "author": "HW Dev",
+  "license": "MIT",
+  "scripts": {
+    "snapshot": "node scripts/fetch-snapshot.mjs",
+    "build": "node scripts/build.mjs",
+    "build:local": "SITE_URL=http://localhost:8787/ OUT_DIR=dist-preview node scripts/build.mjs",
+    "preview": "python3 -m http.server 8787 --directory dist-preview"
+  }
+}
