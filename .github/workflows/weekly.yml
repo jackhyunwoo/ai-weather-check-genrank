@@ -1,0 +1,52 @@
+name: weekly-refresh
+
+# GenRank.com 한국어 지수는 매주 일요일 00:00 KST에 새 주로 바뀝니다.
+# 이 워크플로는 일요일 09:00 KST(00:00 UTC)에 스냅샷 → 예보 → 빌드 → 커밋·푸시를 자동 실행합니다.
+on:
+  schedule:
+    - cron: '0 0 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: weekly-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: GenRank.com API v2 → data/snapshot.json (17 calls, build-time key)
+        run: node scripts/fetch-snapshot.mjs
+        env:
+          GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
+
+      - name: Open-Meteo forecast (no key) → data/forecast.json
+        run: node scripts/fetch-forecast.mjs
+
+      - name: Build static site → docs/
+        run: node scripts/build.mjs
+        env:
+          SITE_URL: https://jackhyunwoo.github.io/ai-weather-check-genrank/
+
+      - name: Commit refreshed snapshot, forecast and docs
+        run: |
+          git config user.name "HW Dev"
+          git config user.email "jackhyunwoo@users.noreply.github.com"
+          git add data/snapshot.json data/forecast.json docs
+          if git diff --cached --quiet; then
+            echo "No change — the latest measurement week may not be published yet."
+          else
+            git commit -m "snapshot: weekly refresh (GenRank.com $(TZ=Asia/Seoul date +%F))"
+            git push
+          fi
