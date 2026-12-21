@@ -36,39 +36,50 @@
 
 ---
 
-## 만든 방법 (아키텍처)
 
+## 사용한 GenRank.com API v2 경로
+
+모든 호출은 `GET https://www.genrank.com/api/v2` + `Authorization: Bearer <키>` + `language=ko` (빌드 타임 1회, 합계 17회).
+
+| # | 경로 | 쿼리 | 쓰임 |
+| --- | --- | --- | --- |
+| 1 | `/runs` | `weeks=2` | 최신 `completed` 측정 주·방법론·문항 수 |
+| 2 | `/methodology` | — | 현재 v7.2, 다음 v7.3(2026-12-27) 표기 |
+| 3 | `/models` | — | AI 6곳 이름·가중치 |
+| 4–7 | `/categories/{key}` (×4) | — | 카테고리 이름·문항/브랜드 수·최신 주 |
+| 8–11 | `/categories/{key}/questions` (×4) | `limit=200` | 활성 질문 목록(질문 페이지·카테고리 페이지) |
+| 12–15 | `/categories/{key}/rankings` (×4) | `limit=40` | 카테고리 상위 20곳(점수·전주 순위) |
+| 16–17 | `/questions/results` (×2 배치) | `slugs=…` (16문항) | 질문별 AI 6곳 응답의 `entities`(순위)·`citations`(도메인) |
+
+- 카테고리 4개: `places-travel-attractions` · `places-travel-mountains` · `places-travel-parks` · `events-cultural`
+- 질문 16개: 국내 관광 명소 6 · 산 5 · 국립공원 2 · 겨울/국내 축제 2 · 실내(비 오는 날 명소·요즘 전시회) 2(중복 1)
+- 스냅샷에는 **이 서비스가 화면에 보여 주는 필드만** 저장합니다(질문당 상위 15개체, 카테고리 상위 20곳). GenRank 지수 전체를 다시 배포하지 않습니다.
+- 화면 곳곳에 `출처: GenRank.com` · 측정 주(`2026-52주` · `2026-12-20`) · 방법론 v7.2를 표시하고, 카드·표·상세의 모든 데이터 옆에 GenRank.com의 장소(`/ko-kr/e/{slug}`)·질문(`/ko-kr/q/{slug}`)·카테고리(`/ko-kr/c/{key}`) 페이지로 가는 링크를 둡니다.
+- **AI 추천 순위는 품질·판매·인기 순위가 아니며**, GenRank.com이 이 서비스를 보증하지 않습니다.
+
+
+### API 호출 코드 (`scripts/fetch-snapshot.mjs`)
+
+
+GenRank.com API v2를 호출하는 실제 코드입니다(빌드 타임 전용, `GENRANK_API_KEY` 환경변수로만 키를 받음). 같은 발췌가 배포 화면 하단 “GenRank.com API v2 호출 코드”와 [`docs/api-code.txt`](docs/api-code.txt)(스크립트 전문)에도 그대로 공개되어 있습니다.
+
+```js
+// 빌드 타임에만 실행. 합계 17회 호출(30회/분 제한 준수, 2.3초 간격).
+//   GET  https://www.genrank.com/api/v2/runs?language=ko&weeks=2
+//   GET  https://www.genrank.com/api/v2/methodology?language=ko
+//   GET  https://www.genrank.com/api/v2/models?language=ko
+//   GET  https://www.genrank.com/api/v2/categories/{key}?language=ko                      ×4
+//   GET  https://www.genrank.com/api/v2/categories/{key}/questions?language=ko&limit=200   ×4
+//   GET  https://www.genrank.com/api/v2/categories/{key}/rankings?language=ko&limit=40     ×4
+//   GET  https://www.genrank.com/api/v2/questions/results?language=ko&slugs=…             ×2 (질문 16개)
+//   Authorization: Bearer <GENRANK_API_KEY>  ← 키는 셸 환경변수로만 받고 저장소·화면에 남기지 않습니다.
+
+const API = 'https://www.genrank.com/api/v2';
+const GENRANK_WEB = 'https://www.genrank.com/ko-kr';
+…
 ```
-GenRank.com API v2 ──(빌드 타임, 서버/로컬에서만, API 키 사용)──▶ data/snapshot.json
-Open-Meteo forecast API ──(빌드 타임, 키 없음 · 26곳 2회 일괄)──▶ data/forecast.json
-                                                                      │
-                                              scripts/build.mjs ──▶ docs/  (정적 사이트: 61개 HTML + OG 이미지 58장 + sitemap)
-                                                                      │   첫 HTML에 판정("이번 주말 갈 수 있고
-                                                                      │   비·눈 없는 곳은 4곳")·카드 토/일 예보·도장·
-                                                                      │   "데이터에서 찾은 발견" 문장을 미리 계산해 심음
-방문자 브라우저 ──▶ 정적 HTML(AI 추천 + 빌드 시점 예보) + snapshot/forecast JSON 인라인
-                 └▶ Open-Meteo forecast API (키 없음 · CORS 허용) 실시간 호출 → 도착하면 덮어쓰기
-```
 
-- **런타임 API 키 0개.** GenRank API는 CORS 헤더가 없어 브라우저에서 직접 부를 수 없고, 키가 페이지에 들어가면 공개되므로 **빌드 타임에만** 호출하고 `data/snapshot.json`에 가공 결과만 저장합니다. 키는 `.env.local` 또는 셸 환경변수로만 주입하며 저장소·페이지·스냅샷 어디에도 남지 않습니다.
-- **순수 정적(SSG)** — 서버·백엔드 없이 GitHub Pages에서 그대로 동작합니다. 빌드 스크립트는 의존성 없는 Node ESM(`scripts/*.mjs`), OG 이미지만 Python Pillow를 씁니다(생성된 PNG는 저장소에 포함).
-- **첫 HTML에 이미 판정이 있습니다.** 빌드 때 `npm run forecast`가 Open-Meteo에서 26곳의 오늘·이번 주말·다음 주말 예보를 받아 `data/forecast.json`에 저장하고, `scripts/build.mjs`가 히어로 판정(“이번 주말 갈 수 있고 비·눈 없는 곳은 4곳”), 카드의 토/일 예보·도장(`강추 · 맑음` / `우산 필수` / `눈` / `미개장`), 장소별 예보 패널, “데이터에서 찾은 발견” 문장을 **정적 HTML에 미리 계산해 넣습니다**. JS가 꺼져 있거나 크롤러·심사 도구처럼 JS를 기다리지 않고 첫 HTML만 받아도 결론이 그대로 보입니다(curl로 확인 가능).
-- 방문자 브라우저는 **Open-Meteo만** 호출합니다(2번의 batched 요청, 9초 타임아웃). 실시간 예보가 도착하면 빌드 시점 값 위에 덮어쓰고, 실패하면 빌드 시점 예보를 그대로 둔 채 “다시 시도”를 안내합니다.
-
-### 페이지 구성
-
-| 경로 | 내용 |
-| --- | --- |
-| `/` | 주말 결정 보드(히어로 판정 + 필터 + 20곳 카드 + 출처·방법 공개) |
-| `/p/{장소}/` | 장소 상세: AI별 추천 여부·등장 횟수·최고 순위, 질문별 추천, 함께 불린 곳, 축제 일정, 오늘/이번 주말/다음 주말 예보, 지도·.ics·GenRank 링크 (26개) |
-| `/q/{질문}/` | GenRank 질문 페이지: AI 6곳 응답에서 이름이 많이 나온 곳 상위 15, 인용 도메인, GenRank 원문 링크 (16개) |
-| `/c/{카테고리}/` | GenRank 카테고리 페이지: 2026-52주 상위 20곳, 활성 질문 목록 (4개) |
-| `/d/{날짜}/` | 날짜별 보드: 이번 주말·다음 주말 하루씩 (4개) |
-| `/r/{출발지}/` | 출발지별 보드: 거리순 기본 정렬 (7개) |
-| `/data/snapshot.json` | 가공 스냅샷(투명성 공개) |
-| `/sitemap.xml`, `/robots.txt`, `/404.html` | 검색 노출용 |
-
-모든 페이지에 `title`·`meta description`·`canonical`·`og:*`·`twitter:card`·`og:image`(페이지별 PNG 58장)와 JSON-LD(`ItemList`/`TouristAttraction`/`Event`/`BreadcrumbList`)가 들어갑니다. 본문은 모두 **첫 HTML**에 렌더링되어 있습니다(JS는 실시간 예보·필터만 담당).
+전문은 저장소의 `scripts/fetch-snapshot.mjs`, 배포 화면 하단 “GenRank.com API v2 호출 코드”(`docs/index.html`), [`docs/api-code.txt`](docs/api-code.txt)에 그대로 공개되어 있습니다.
 
 ---
 
@@ -136,95 +147,6 @@ jobs:
 
 ---
 
-## 사용한 GenRank.com API v2 경로
-
-모든 호출은 `GET https://www.genrank.com/api/v2` + `Authorization: Bearer <키>` + `language=ko` (빌드 타임 1회, 합계 17회).
-
-| # | 경로 | 쿼리 | 쓰임 |
-| --- | --- | --- | --- |
-| 1 | `/runs` | `weeks=2` | 최신 `completed` 측정 주·방법론·문항 수 |
-| 2 | `/methodology` | — | 현재 v7.2, 다음 v7.3(2026-12-27) 표기 |
-| 3 | `/models` | — | AI 6곳 이름·가중치 |
-| 4–7 | `/categories/{key}` (×4) | — | 카테고리 이름·문항/브랜드 수·최신 주 |
-| 8–11 | `/categories/{key}/questions` (×4) | `limit=200` | 활성 질문 목록(질문 페이지·카테고리 페이지) |
-| 12–15 | `/categories/{key}/rankings` (×4) | `limit=40` | 카테고리 상위 20곳(점수·전주 순위) |
-| 16–17 | `/questions/results` (×2 배치) | `slugs=…` (16문항) | 질문별 AI 6곳 응답의 `entities`(순위)·`citations`(도메인) |
-
-- 카테고리 4개: `places-travel-attractions` · `places-travel-mountains` · `places-travel-parks` · `events-cultural`
-- 질문 16개: 국내 관광 명소 6 · 산 5 · 국립공원 2 · 겨울/국내 축제 2 · 실내(비 오는 날 명소·요즘 전시회) 2(중복 1)
-- 스냅샷에는 **이 서비스가 화면에 보여 주는 필드만** 저장합니다(질문당 상위 15개체, 카테고리 상위 20곳). GenRank 지수 전체를 다시 배포하지 않습니다.
-- 화면 곳곳에 `출처: GenRank.com` · 측정 주(`2026-52주` · `2026-12-20`) · 방법론 v7.2를 표시하고, 카드·표·상세의 모든 데이터 옆에 GenRank.com의 장소(`/ko-kr/e/{slug}`)·질문(`/ko-kr/q/{slug}`)·카테고리(`/ko-kr/c/{key}`) 페이지로 가는 링크를 둡니다.
-- **AI 추천 순위는 품질·판매·인기 순위가 아니며**, GenRank.com이 이 서비스를 보증하지 않습니다.
-
-### API 호출 코드 (`scripts/fetch-snapshot.mjs`)
-
-GenRank.com API v2를 호출하는 실제 코드입니다(빌드 타임 전용, `GENRANK_API_KEY` 환경변수로만 키를 받음). 같은 발췌가 배포 화면 하단 “GenRank.com API v2 호출 코드”와 [`docs/api-code.txt`](docs/api-code.txt)(스크립트 전문)에도 그대로 공개되어 있습니다.
-
-```js
-// 빌드 타임에만 실행. 합계 17회 호출(30회/분 제한 준수, 2.3초 간격).
-//   GET  https://www.genrank.com/api/v2/runs?language=ko&weeks=2
-//   GET  https://www.genrank.com/api/v2/methodology?language=ko
-//   GET  https://www.genrank.com/api/v2/models?language=ko
-//   GET  https://www.genrank.com/api/v2/categories/{key}?language=ko                      ×4
-//   GET  https://www.genrank.com/api/v2/categories/{key}/questions?language=ko&limit=200   ×4
-//   GET  https://www.genrank.com/api/v2/categories/{key}/rankings?language=ko&limit=40     ×4
-//   GET  https://www.genrank.com/api/v2/questions/results?language=ko&slugs=…             ×2 (질문 16개)
-//   Authorization: Bearer <GENRANK_API_KEY>  ← 키는 셸 환경변수로만 받고 저장소·화면에 남기지 않습니다.
-
-const API = 'https://www.genrank.com/api/v2';
-const GENRANK_WEB = 'https://www.genrank.com/ko-kr';
-
-const key = process.env.GENRANK_API_KEY;
-if (!key) {
-  console.error('GENRANK_API_KEY is not set. Export it in the shell (e.g. via your secret manager) and run again.');
-  process.exit(1);
-}
-
-const curated = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/data/places.json'), 'utf8'));
-
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-let apiCalls = 0;
-
-async function api(pathname, params = {}) {
-  const url = new URL(API + pathname);
-  for (const [k, v] of Object.entries(params)) url.searchParams.set(k, String(v));
-  for (let attempt = 0; attempt < 5; attempt++) {
-    let res;
-    try {
-      res = await fetch(url, {
-        headers: { Authorization: `Bearer ${key}`, Accept: 'application/json' },
-      });
-    } catch (err) {
-      console.error(`network error on ${pathname}: ${err.message} — retrying`);
-      await sleep(5000);
-      continue;
-    }
-    if (res.status === 429 || res.status === 503) {
-      const retry = Number(res.headers.get('retry-after') || res.headers.get('retry_after_seconds') || 15);
-      const wait = Math.min(Math.max(retry, 2), 120);
-      console.error(`${res.status} on ${pathname} — waiting ${wait}s`);
-      await sleep(wait * 1000);
-      continue;
-    }
-    if (!res.ok) {
-      throw new Error(`GenRank API ${res.status} ${res.statusText} on ${pathname}`);
-    }
-    apiCalls++;
-    const json = await res.json();
-    await sleep(2300); // stay under 30 requests/min
-    return json;
-  }
-  throw new Error(`GenRank API: gave up on ${pathname} after retries`);
-}
-```
-
-### 후보 20곳 선정 규칙
-
-1. 테마별 질문(관광 명소 6 · 산·국립공원 7 · 겨울 축제 2 · 실내 2)의 응답에서, 그 장소 이름을 **부른 AI가 많은 순 → 여러 질문에서 불린 순 → 평균 언급 순위 순**.
-2. 해외 장소 제외, 같은 도시 중복 후보(예: 경주와 불국사·첨성대, 제주와 성산일출봉)는 상위 1곳으로 대표.
-3. 관광 명소 8 · 산·국립공원 6 · 겨울 축제 6 = **20곳**(+ 실내 대안 6곳).
-4. 좌표는 수기 검증한 26곳(예: 아차산=서울 광진구, 덕유산=전북 무주 향적봉, 화천 산천어축제=화천천, 평창 송어축제=진부면 오대천 축제장)이며 `src/data/places.json`에 있습니다.
-5. 겨울 축제 개최일은 문화체육관광부·지자체·축제 공식 누리집 발표(2026-12-21~22 확인) 기준. 일정은 바뀔 수 있어 카드·상세에 출처 링크와 주의 문구를 붙였습니다.
 
 ---
 
@@ -239,6 +161,61 @@ async function api(pathname, params = {}) {
 | JS 꺼짐 | `<noscript>` 안내. 첫 HTML의 AI 추천 카드·링크는 그대로 보임 |
 | 없는 주소 | 404 페이지(홈·후보 링크) |
 | 빌드 시 | `GENRANK_API_KEY` 없으면 즉시 안내 · 출력물에 `grk_…` 패턴이 있으면 쓰기 거부 · 스냅샷은 429/503 시 `Retry-After` 대기 후 최대 5회 재시도 |
+
+---
+
+
+---
+
+## 만든 방법 (아키텍처)
+
+```
+GenRank.com API v2 ──(빌드 타임, 서버/로컬에서만, API 키 사용)──▶ data/snapshot.json
+Open-Meteo forecast API ──(빌드 타임, 키 없음 · 26곳 2회 일괄)──▶ data/forecast.json
+                                                                      │
+                                              scripts/build.mjs ──▶ docs/  (정적 사이트: 61개 HTML + OG 이미지 58장 + sitemap)
+                                                                      │   첫 HTML에 판정("이번 주말 갈 수 있고
+                                                                      │   비·눈 없는 곳은 4곳")·카드 토/일 예보·도장·
+                                                                      │   "데이터에서 찾은 발견" 문장을 미리 계산해 심음
+방문자 브라우저 ──▶ 정적 HTML(AI 추천 + 빌드 시점 예보) + snapshot/forecast JSON 인라인
+                 └▶ Open-Meteo forecast API (키 없음 · CORS 허용) 실시간 호출 → 도착하면 덮어쓰기
+```
+
+- **런타임 API 키 0개.** GenRank API는 CORS 헤더가 없어 브라우저에서 직접 부를 수 없고, 키가 페이지에 들어가면 공개되므로 **빌드 타임에만** 호출하고 `data/snapshot.json`에 가공 결과만 저장합니다. 키는 `.env.local` 또는 셸 환경변수로만 주입하며 저장소·페이지·스냅샷 어디에도 남지 않습니다.
+- **순수 정적(SSG)** — 서버·백엔드 없이 GitHub Pages에서 그대로 동작합니다. 빌드 스크립트는 의존성 없는 Node ESM(`scripts/*.mjs`), OG 이미지만 Python Pillow를 씁니다(생성된 PNG는 저장소에 포함).
+- **첫 HTML에 이미 판정이 있습니다.** 빌드 때 `npm run forecast`가 Open-Meteo에서 26곳의 오늘·이번 주말·다음 주말 예보를 받아 `data/forecast.json`에 저장하고, `scripts/build.mjs`가 히어로 판정(“이번 주말 갈 수 있고 비·눈 없는 곳은 4곳”), 카드의 토/일 예보·도장(`강추 · 맑음` / `우산 필수` / `눈` / `미개장`), 장소별 예보 패널, “데이터에서 찾은 발견” 문장을 **정적 HTML에 미리 계산해 넣습니다**. JS가 꺼져 있거나 크롤러·심사 도구처럼 JS를 기다리지 않고 첫 HTML만 받아도 결론이 그대로 보입니다(curl로 확인 가능).
+- 방문자 브라우저는 **Open-Meteo만** 호출합니다(2번의 batched 요청, 9초 타임아웃). 실시간 예보가 도착하면 빌드 시점 값 위에 덮어쓰고, 실패하면 빌드 시점 예보를 그대로 둔 채 “다시 시도”를 안내합니다.
+
+### 페이지 구성
+
+| 경로 | 내용 |
+| --- | --- |
+| `/` | 주말 결정 보드(히어로 판정 + 필터 + 20곳 카드 + 출처·방법 공개) |
+| `/p/{장소}/` | 장소 상세: AI별 추천 여부·등장 횟수·최고 순위, 질문별 추천, 함께 불린 곳, 축제 일정, 오늘/이번 주말/다음 주말 예보, 지도·.ics·GenRank 링크 (26개) |
+| `/q/{질문}/` | GenRank 질문 페이지: AI 6곳 응답에서 이름이 많이 나온 곳 상위 15, 인용 도메인, GenRank 원문 링크 (16개) |
+| `/c/{카테고리}/` | GenRank 카테고리 페이지: 2026-52주 상위 20곳, 활성 질문 목록 (4개) |
+| `/d/{날짜}/` | 날짜별 보드: 이번 주말·다음 주말 하루씩 (4개) |
+| `/r/{출발지}/` | 출발지별 보드: 거리순 기본 정렬 (7개) |
+| `/data/snapshot.json` | 가공 스냅샷(투명성 공개) |
+| `/sitemap.xml`, `/robots.txt`, `/404.html` | 검색 노출용 |
+
+모든 페이지에 `title`·`meta description`·`canonical`·`og:*`·`twitter:card`·`og:image`(페이지별 PNG 58장)와 JSON-LD(`ItemList`/`TouristAttraction`/`Event`/`BreadcrumbList`)가 들어갑니다. 본문은 모두 **첫 HTML**에 렌더링되어 있습니다(JS는 실시간 예보·필터만 담당).
+
+---
+
+
+---
+
+## 후보 20곳 선정 규칙
+
+1. 테마별 질문(관광 명소 6 · 산·국립공원 7 · 겨울 축제 2 · 실내 2)의 응답에서, 그 장소 이름을 **부른 AI가 많은 순 → 여러 질문에서 불린 순 → 평균 언급 순위 순**.
+2. 해외 장소 제외, 같은 도시 중복 후보(예: 경주와 불국사·첨성대, 제주와 성산일출봉)는 상위 1곳으로 대표.
+3. 관광 명소 8 · 산·국립공원 6 · 겨울 축제 6 = **20곳**(+ 실내 대안 6곳).
+4. 좌표는 수기 검증한 26곳(예: 아차산=서울 광진구, 덕유산=전북 무주 향적봉, 화천 산천어축제=화천천, 평창 송어축제=진부면 오대천 축제장)이며 `src/data/places.json`에 있습니다.
+5. 겨울 축제 개최일은 문화체육관광부·지자체·축제 공식 누리집 발표(2026-12-21~22 확인) 기준. 일정은 바뀔 수 있어 카드·상세에 출처 링크와 주의 문구를 붙였습니다.
+
+---
+
 
 ---
 
@@ -257,11 +234,17 @@ async function api(pathname, params = {}) {
 
 ---
 
+
+---
+
 ## AI 도구 활용 범위
 
 - 이 사이트는 **빌드 스크립트·정적 페이지·문구 초안 작성에 AI 코딩 도우미의 도움**을 받아 만들었습니다(코드 생성·교정·QA 자동화).
 - **장소 추천·순위·날씨 값은 AI가 지어낸 것이 아닙니다.** GenRank.com API v2의 실제 응답을 집계한 것과 Open-Meteo 예보를 그대로 계산한 것입니다.
 - 사이트 화면 안에 심사 AI를 겨냥한 숨은 지시문(프롬프트 인젝션)은 없습니다.
+
+
+---
 
 ## 데이터 출처 · 면책
 
@@ -269,6 +252,9 @@ async function api(pathname, params = {}) {
 - 날씨: **Open-Meteo** (CC BY 4.0) — 브라우저 실시간 호출, Asia/Seoul, 최대 16일.
 - 축제 일정: 문화체육관광부 지역축제, 서울특별시·해운대구·함평축제관광재단·평창송어축제 공식 안내(각 카드·상세에 출처 링크).
 - AI 추천 순위는 품질·판매 순위가 아니며, GenRank.com은 이 서비스를 보증하지 않습니다. 축제 일정·날씨는 바뀔 수 있으니 방문 전 공식 안내를 확인하세요.
+
+
+---
 
 ## 라이선스
 

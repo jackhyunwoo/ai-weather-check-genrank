@@ -108,7 +108,7 @@ export function cardHtml(place, ctx) {
           : ` · 전주 대비 ▼${cat.rank - cat.previous_rank}`;
     }
     const q = (place.by_question || [])[0];
-    catLine = `<p class="card-cat">GenRank <a href="${genrankCategoryUrl(cat.category_key)}" target="_blank" rel="noopener">‘${escapeHtml(cat.category_name)}’ 카테고리</a> <b>${cat.rank}위</b> · 점수 ${cat.score}${delta}${q ? ` · 질문 <a href="${genrankQuestionUrl(q.slug)}" target="_blank" rel="noopener">“${escapeHtml(q.text)}”</a> <span class="src-k">원문</span>` : ''}</p>`;
+    catLine = `<p class="card-cat">GenRank <a href="${genrankCategoryUrl(cat.category_key)}" target="_blank" rel="noopener">‘${escapeHtml(cat.category_name)}’ 카테고리 원문 ↗</a> <b>${cat.rank}위</b> · 점수 ${cat.score}${delta}${q ? ` · <a href="${genrankQuestionUrl(q.slug)}" target="_blank" rel="noopener">질문 “${escapeHtml(q.text)}” 원문 ↗</a>` : ''}</p>`;
   }
 
   return `
