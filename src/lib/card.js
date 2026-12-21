@@ -97,6 +97,19 @@ export function cardHtml(place, ctx) {
     : `<div class="wx-loading"><span>예보 불러오는 중…</span></div>`;
 
   const cat = place.category_ranks && place.category_ranks[0];
+  let catLine = '';
+  if (cat) {
+    let delta = '';
+    if (cat.previous_rank != null) {
+      delta = cat.previous_rank === cat.rank
+        ? ' · 전주와 동일'
+        : cat.previous_rank > cat.rank
+          ? ` · 전주 대비 ▲${cat.previous_rank - cat.rank}`
+          : ` · 전주 대비 ▼${cat.rank - cat.previous_rank}`;
+    }
+    const q = (place.by_question || [])[0];
+    catLine = `<p class="card-cat">GenRank <a href="${genrankCategoryUrl(cat.category_key)}" target="_blank" rel="noopener">‘${escapeHtml(cat.category_name)}’ 카테고리</a> <b>${cat.rank}위</b> · 점수 ${cat.score}${delta}${q ? ` · 질문 <a href="${genrankQuestionUrl(q.slug)}" target="_blank" rel="noopener">“${escapeHtml(q.text)}”</a> <span class="src-k">원문</span>` : ''}</p>`;
+  }
 
   return `
 <article class="card${wx ? ` tone-${wx.verdict.tone}` : ''}" data-id="${escapeHtml(place.id)}" data-theme="${escapeHtml(place.theme)}" data-ai-rank="${rank || ''}">
@@ -125,7 +138,7 @@ export function cardHtml(place, ctx) {
       <button type="button" class="btn-ics" data-ics="${escapeHtml(place.id)}">캘린더에 담기 (.ics)</button>
       <a class="lnk lnk-more" href="${base}p/${encodeURIComponent(place.id)}/">자세히 →</a>
     </div>
-    ${cat ? `<p class="card-cat">GenRank ‘${escapeHtml(cat.category_name)}’ 카테고리 ${cat.rank}위 · 점수 ${cat.score}</p>` : ''}
+    ${catLine}
   </div>
   <div class="card-wx" data-wx="${escapeHtml(place.id)}">
     ${wxBody}

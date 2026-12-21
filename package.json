@@ -8,6 +8,7 @@
   "license": "MIT",
   "scripts": {
     "snapshot": "node scripts/fetch-snapshot.mjs",
+    "forecast": "node scripts/fetch-forecast.mjs",
     "build": "node scripts/build.mjs",
     "build:local": "SITE_URL=http://localhost:8787/ OUT_DIR=dist-preview node scripts/build.mjs",
     "preview": "python3 -m http.server 8787 --directory dist-preview"

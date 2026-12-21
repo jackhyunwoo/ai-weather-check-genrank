@@ -20,8 +20,21 @@ import {
   buildIcs,
   mapLinks,
   weekLabel,
+  findingFor,
 } from './lib/core.js';
 import { cardHtml, wxBlockHtml } from './lib/card.js';
+
+// Build-time Open-Meteo snapshot rendered into the first HTML (see scripts/fetch-forecast.mjs).
+const staticEl = document.getElementById('forecast-data');
+let staticForecast = null;
+if (staticEl) {
+  try {
+    staticForecast = JSON.parse(staticEl.textContent);
+  } catch {
+    staticForecast = null;
+  }
+}
+const staticTimeLabel = staticForecast && staticForecast.fetched_at ? `${kstTimeStr(new Date(staticForecast.fetched_at))} KST` : '';
 
 const snapEl = document.getElementById('snapshot-data');
 if (snapEl) {
@@ -58,7 +71,14 @@ function init(snap) {
     if (state.theme === 'indoor') { state.wx = 'indoor'; state.theme = 'all'; }
   }
 
-  const weather = { status: 'idle', error: null, byPlace: new Map(), fetchedAt: null, fetchedTimezone: 'Asia/Seoul' };
+  const weather = { status: 'idle', error: null, byPlace: new Map(), fetchedAt: null, fetchedTimezone: 'Asia/Seoul', isStatic: false, refreshing: false, liveFailed: false };
+  // Start from the build-time forecast so the verdict is already on screen; the live fetch overwrites it when it arrives.
+  if (staticForecast && staticForecast.byPlace && Object.keys(staticForecast.byPlace).length) {
+    weather.byPlace = new Map(Object.entries(staticForecast.byPlace));
+    weather.status = 'ready';
+    weather.isStatic = true;
+    weather.fetchedAt = staticForecast.fetched_at ? new Date(staticForecast.fetched_at) : null;
+  }
 
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => [...document.querySelectorAll(sel)];
@@ -90,8 +110,10 @@ function init(snap) {
   }
 
   async function loadWeather() {
-    weather.status = 'loading';
     weather.error = null;
+    weather.liveFailed = false;
+    if (weather.byPlace.size === 0) weather.status = 'loading';
+    else weather.refreshing = true;
     renderWeatherNotice();
     const datesNeeded = new Set();
     for (const m of ['today', 'weekend', 'next']) for (const d of datesForMode(m, todayStr)) datesNeeded.add(d);
@@ -147,11 +169,21 @@ function init(snap) {
       }
       weather.byPlace = map;
       weather.status = 'ready';
+      weather.isStatic = false;
+      weather.refreshing = false;
       weather.fetchedAt = new Date();
     } catch (err) {
       clearTimeout(timer);
-      weather.status = 'error';
+      weather.refreshing = false;
       weather.error = err && err.name === 'AbortError' ? 'timeout' : String(err.message || err);
+      if (weather.byPlace.size > 0) {
+        // Keep showing the build-time forecast instead of an error screen.
+        weather.status = 'ready';
+        weather.isStatic = true;
+        weather.liveFailed = true;
+      } else {
+        weather.status = 'error';
+      }
     }
     renderWeatherNotice();
     renderAll();
@@ -320,7 +352,9 @@ function init(snap) {
     const outdoor = snap.places.filter((p) => p.theme !== 'indoor');
     if (totalEl) totalEl.textContent = String(outdoor.length);
 
+    const findEl = $('#hero-finding');
     if (weather.status === 'loading' || weather.status === 'idle') {
+      if (findEl) findEl.hidden = true;
       countEl.textContent = '…';
       $('#hero-line').innerHTML = '이번 주말 <span class="nw">비·눈</span> 없는 곳은';
       $('#hero-sub').textContent = 'Open-Meteo 예보를 불러와 AI 추천 20곳을 가려내는 중입니다.';
@@ -328,6 +362,7 @@ function init(snap) {
       return;
     }
     if (weather.status === 'error') {
+      if (findEl) findEl.hidden = true;
       countEl.textContent = '–';
       $('#hero-line').textContent = '날씨를 불러오지 못했습니다';
       $('#hero-sub').textContent = 'AI 추천 순위와 장소 정보는 그대로 볼 수 있습니다. 잠시 뒤 [다시 시도]를 눌러 주세요.';
@@ -370,7 +405,16 @@ function init(snap) {
 
     const closedNote = closed.length ? ` · 문 닫은 곳 ${closed.length}곳(${closed.map((p) => escapeHtml(p.name)).join(', ')})` : '';
     const t = weather.fetchedAt ? kstTimeStr(weather.fetchedAt) : '';
-    $('#hero-meta').textContent = `${headword} 기준 문 여는 곳 ${eligible}곳${closedNote} · 날씨 Open-Meteo (${t} KST 불러옴) · AI 추천 출처 GenRank.com (${weekLabel(snap.meta.week_start)} · 방법론 v${snap.meta.methodology_version})`;
+    const wxNote = weather.isStatic
+      ? `날씨 Open-Meteo 빌드 시점 예보(${t} KST 기준 · 브라우저에서 실시간 갱신)`
+      : `날씨 Open-Meteo (${t} KST 불러옴)`;
+    $('#hero-meta').textContent = `${headword} 기준 문 여는 곳 ${eligible}곳${closedNote} · ${wxNote} · AI 추천 출처 GenRank.com (${weekLabel(snap.meta.week_start)} · 방법론 v${snap.meta.methodology_version})`;
+
+    if (findEl) {
+      const head = state.mode === 'today' ? '오늘' : state.mode === 'next' ? '다음 주말' : state.mode === 'date' ? fmtMDKo(dates[0]) : '이번 주말';
+      findEl.innerHTML = `<b class="finding-lab">데이터에서 찾은 발견</b> ${findingFor(outdoor, views, models.length, head)}<span class="finding-src">근거: GenRank.com ${weekLabel(snap.meta.week_start)} AI ${models.length}곳 추천 순위 × Open-Meteo ${dates.map((d) => fmtMD(d)).join('–')} 예보</span>`;
+      findEl.hidden = false;
+    }
   }
 
 
@@ -429,12 +473,18 @@ function init(snap) {
   function renderWeatherNotice() {
     const box = $('#wx-notice');
     if (!box) return;
-    if (weather.status === 'error') {
+    if (weather.liveFailed) {
+      box.innerHTML = `<div class="notice err"><span>실시간 예보를 불러오지 못했어요 (${weather.error === 'timeout' ? '9초 초과' : '응답 오류'}). ${escapeHtml(staticTimeLabel)} 기준 빌드 시점 예보로 보여드립니다.</span><button type="button" class="btn-ics" id="wx-retry">다시 시도</button></div>`;
+      const btn = $('#wx-retry');
+      if (btn) btn.addEventListener('click', loadWeather);
+    } else if (weather.status === 'error') {
       box.innerHTML = `<div class="notice err"><span>날씨 예보를 불러오지 못했어요 (${weather.error === 'timeout' ? '9초 초과' : '응답 오류'}). GenRank AI 추천 순위만 보여드립니다.</span><button type="button" class="btn-ics" id="wx-retry">다시 시도</button></div>`;
       const btn = $('#wx-retry');
       if (btn) btn.addEventListener('click', loadWeather);
     } else if (weather.status === 'loading') {
       box.innerHTML = `<div class="notice"><span>Open-Meteo에서 이번 주말 예보를 불러오는 중입니다…</span></div>`;
+    } else if (weather.refreshing) {
+      box.innerHTML = `<div class="notice"><span>Open-Meteo 실시간 예보로 갱신 중… 지금은 빌드 시점(${escapeHtml(staticTimeLabel)}) 예보를 보여드리고 있습니다.</span></div>`;
     } else {
       box.innerHTML = '';
     }

@@ -40,17 +40,20 @@
 
 ```
 GenRank.com API v2 ──(빌드 타임, 서버/로컬에서만, API 키 사용)──▶ data/snapshot.json
-                                                                      │  (앱이 보여 주는 필드만 추린 157KB)
-                                                                      ▼
-                                              scripts/build.mjs ──▶ docs/  (정적 사이트: 59개 HTML + OG 이미지 58장 + sitemap)
+Open-Meteo forecast API ──(빌드 타임, 키 없음 · 26곳 2회 일괄)──▶ data/forecast.json
                                                                       │
-방문자 브라우저 ──▶ 정적 HTML(첫 HTML에 AI 추천 내용 포함) + data/snapshot.json 인라인
-                 └▶ Open-Meteo forecast API (키 없음 · CORS 허용) 실시간 호출 → 날씨·판정 계산
+                                              scripts/build.mjs ──▶ docs/  (정적 사이트: 61개 HTML + OG 이미지 58장 + sitemap)
+                                                                      │   첫 HTML에 판정("이번 주말 갈 수 있고
+                                                                      │   비·눈 없는 곳은 4곳")·카드 토/일 예보·도장·
+                                                                      │   "데이터에서 찾은 발견" 문장을 미리 계산해 심음
+방문자 브라우저 ──▶ 정적 HTML(AI 추천 + 빌드 시점 예보) + snapshot/forecast JSON 인라인
+                 └▶ Open-Meteo forecast API (키 없음 · CORS 허용) 실시간 호출 → 도착하면 덮어쓰기
 ```
 
 - **런타임 API 키 0개.** GenRank API는 CORS 헤더가 없어 브라우저에서 직접 부를 수 없고, 키가 페이지에 들어가면 공개되므로 **빌드 타임에만** 호출하고 `data/snapshot.json`에 가공 결과만 저장합니다. 키는 `.env.local` 또는 셸 환경변수로만 주입하며 저장소·페이지·스냅샷 어디에도 남지 않습니다.
 - **순수 정적(SSG)** — 서버·백엔드 없이 GitHub Pages에서 그대로 동작합니다. 빌드 스크립트는 의존성 없는 Node ESM(`scripts/*.mjs`), OG 이미지만 Python Pillow를 씁니다(생성된 PNG는 저장소에 포함).
-- 방문자 브라우저는 **Open-Meteo만** 호출합니다(2번의 batched 요청, 9초 타임아웃, 실패 시 “다시 시도”).
+- **첫 HTML에 이미 판정이 있습니다.** 빌드 때 `npm run forecast`가 Open-Meteo에서 26곳의 오늘·이번 주말·다음 주말 예보를 받아 `data/forecast.json`에 저장하고, `scripts/build.mjs`가 히어로 판정(“이번 주말 갈 수 있고 비·눈 없는 곳은 4곳”), 카드의 토/일 예보·도장(`강추 · 맑음` / `우산 필수` / `눈` / `미개장`), 장소별 예보 패널, “데이터에서 찾은 발견” 문장을 **정적 HTML에 미리 계산해 넣습니다**. JS가 꺼져 있거나 크롤러·심사 도구처럼 JS를 기다리지 않고 첫 HTML만 받아도 결론이 그대로 보입니다(curl로 확인 가능).
+- 방문자 브라우저는 **Open-Meteo만** 호출합니다(2번의 batched 요청, 9초 타임아웃). 실시간 예보가 도착하면 빌드 시점 값 위에 덮어쓰고, 실패하면 빌드 시점 예보를 그대로 둔 채 “다시 시도”를 안내합니다.
 
 ### 페이지 구성
 
@@ -82,11 +85,15 @@ cp .env.example .env.local
 GENRANK_API_KEY=... npm run snapshot
 #   → data/snapshot.json (측정 주·방법론·질문 16개·장소 26곳)
 
-# 3) 빌드 (GitHub Pages용 경로 포함)
+# 3) 빌드 시점 예보 받기 (Open-Meteo · 키 없음 · 26곳 2회 요청)
+npm run forecast
+#   → data/forecast.json (오늘·이번 주말·다음 주말 예보 · 첫 HTML 판정에 사용)
+
+# 4) 빌드 (GitHub Pages용 경로 포함)
 npm run build
 #   → docs/  (SITE_URL 기본값: https://jackhyunwoo.github.io/ai-weather-check-genrank/)
 
-# 4) 로컬 미리보기 (base 경로가 '/'인 빌드를 따로 만들어 8787 포트로)
+# 5) 로컬 미리보기 (base 경로가 '/'인 빌드를 따로 만들어 8787 포트로)
 npm run build:local   # → dist-preview/
 npm run preview       # → http://localhost:8787/
 ```
@@ -96,11 +103,11 @@ npm run preview       # → http://localhost:8787/
 ### 주간 갱신
 
 - GenRank 한국어 지수는 **일요일 00:00 KST**에 시작하는 주 단위로 갱신됩니다. `npm run snapshot`은 첫 호출로 `/runs?weeks=2`를 읽어 최신 `completed` run의 `week_start`·방법론 버전을 스냅샷에 기록하고, 그 주의 응답을 다시 읽어 `data/snapshot.json`을 통째로 갱신합니다. 이어서 `npm run build`를 돌리면 히어로·카드·해설 문구·방법론 표기가 새 측정 주로 바뀝니다.
-- 주기 실행을 자동화하려면(예: 매주 일요일 09:00 KST = `0 0 * * 0` UTC) 저장소 Secrets에 `GENRANK_API_KEY`를 넣고 아래 워크플로를 쓰면 됩니다. (이 저장소에는 워크플로 파일을 커밋하지 않았습니다.)
+- 자동 갱신은 **`.github/workflows/weekly.yml`**에 들어 있습니다. 저장소 Secrets에 `GENRANK_API_KEY`를 넣으면 매주 일요일 09:00 KST(`0 0 * * 0` UTC)에 스냅샷 → 예보 → 빌드 → 커밋·푸시를 자동 실행하고, Actions 탭의 `workflow_dispatch`로 수동 실행도 됩니다. 상단 바 배지에 “매주 일요일 00:00 KST 새 측정 · 이번 주 2026-52주 · 다음 갱신 2026-12-27”이 표시되고, 카드마다 “전주 대비 ▲/▼”가 붙습니다.
 
 ```yaml
-# .github/workflows/weekly.yml (예시)
-name: weekly-snapshot
+# .github/workflows/weekly.yml
+name: weekly-refresh
 on:
   schedule: [{ cron: '0 0 * * 0' }]
   workflow_dispatch: {}
@@ -114,11 +121,12 @@ jobs:
         with: { node-version: 22 }
       - run: node scripts/fetch-snapshot.mjs
         env: { GENRANK_API_KEY: '${{ secrets.GENRANK_API_KEY }}' }
+      - run: node scripts/fetch-forecast.mjs
       - run: node scripts/build.mjs
       - run: |
           git config user.name "HW Dev"
           git config user.email "jackhyunwoo@users.noreply.github.com"
-          git add data/snapshot.json docs
+          git add data/snapshot.json data/forecast.json docs
           git diff --cached --quiet || git commit -m "snapshot: weekly refresh"
           git push
 ```
@@ -224,9 +232,9 @@ async function api(pathname, params = {}) {
 
 | 상황 | 동작 |
 | --- | --- |
-| Open-Meteo 응답 실패·9초 초과 | 배너 “날씨 예보를 불러오지 못했어요 … GenRank AI 추천 순위만 보여드립니다” + **[다시 시도]** 버튼. 카드의 AI 추천 정보·링크는 그대로 |
+| Open-Meteo 응답 실패·9초 초과 | 첫 HTML의 빌드 시점 예보를 그대로 두고 배너 “실시간 예보를 불러오지 못했어요(9초 초과). HH:MM KST 기준 빌드 시점 예보로 보여드립니다” + **[다시 시도]** 버튼. 빌드 시점 예보도 없으면 “GenRank AI 추천 순위만 보여드립니다” |
 | 예보 범위 밖(16일 이후) | 그 날짜 칸 “예보 없음”, 도장 “예보 없음 · Open-Meteo 예보 범위 밖” |
-| 필터 결과 0곳 | “이 조건에 맞는 곳이 없어요” + 이번 주말 비·눈 없는 대안 링크 + [필터 초기화] · [⌂ 실내 대안 보기] |
+| 필터 결과 0곳 | “이 조건에 맞는 곳이 없어요” + 이번 주말 비·눈 없는 대안 칩 + [필터 초기화] · [⌂ 실내 대안 보기] — 화면: [`screenshots/empty-state.png`](screenshots/empty-state.png) · 라이브 예: <https://jackhyunwoo.github.io/ai-weather-check-genrank/?theme=mountain&wx=clear> (산·국립공원 + 맑음만 → 0곳) |
 | 축제 비개최일 | 도장 “미개장(1/8 개막)”·“종료” + 개막일/사전 행사 안내. 히어로의 “갈 수 있고 비·눈 없는 곳” 수에서 제외 |
 | JS 꺼짐 | `<noscript>` 안내. 첫 HTML의 AI 추천 카드·링크는 그대로 보임 |
 | 없는 주소 | 404 페이지(홈·후보 링크) |
@@ -241,6 +249,11 @@ async function api(pathname, params = {}) {
 - **날씨 픽토그램은 직접 그린 SVG 선화**(해·구름·비·눈·안개), 이모지·그라데이션·유리 상자·균일한 숫자 대시보드 격자를 쓰지 않았습니다. 카드 오른쪽은 시간표처럼 날짜 2칸(토/일)으로 나뉘고, 판정은 도장(`강추 · 맑음` · `우산 필수` · `눈` · `미개장` · `실내 대안`)으로 찍힙니다.
 - **모바일 390px**: 상단 필터는 가로 스크롤 한 줄 칩, 카드는 2열(순위 | 내용) + 예보 스트립, 좌우 넘침 0(검증 결과 `scrollWidth = clientWidth = 390`).
 - **접근성**: `aria-label`, `aria-live` 오류 배너, 포커스 링, 색만으로 구분하지 않고 문구(도장·강수%)를 병기.
+- **반응형 (휴대폰 390px)**: `@media (max-width: 760px)`에서 상단 필터는 가로 스크롤 한 줄 칩, 카드는 2열(순위 | 내용) + 예보 스트립, 상단 바는 세로 배치, 공개 문단은 1열로 접힙니다. 390×844 뷰포트 실측 `scrollWidth = clientWidth = 390`(가로 넘침 0)을 확인했고 스크린샷은 [`screenshots/mobile.png`](screenshots/mobile.png)입니다.
+- **데이터에서 찾은 발견**: 히어로의 “데이터에서 찾은 발견” 상자는 매주 GenRank.com 추천 순위와 예보로 다시 계산됩니다(`src/lib/core.js`의 `findingFor`). 2026-52주·12/26–27 기준 — “AI 6곳이 모두 추천한 8곳 중 이번 주말 갈 수 있는 곳은 1곳(6위 주왕산)뿐입니다. AI 추천 상위 5곳(설악산·지리산·한라산·덕유산·북한산)은 모두 이번 주말 비·눈 예보입니다. 가장 앞선 대안은 6위 주왕산입니다. 문 닫은 축제 2곳(화천 산천어축제 · 평창 송어축제)은 제외했습니다.”
+- **빈 결과 화면**: 조건에 맞는 곳이 0곳일 때의 화면은 [`screenshots/empty-state.png`](screenshots/empty-state.png)(`?theme=mountain&wx=clear`).
+
+![빈 결과 화면 (모바일 390px)](screenshots/empty-state.png)
 
 ---
 

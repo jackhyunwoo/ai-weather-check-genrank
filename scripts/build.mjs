@@ -24,10 +24,16 @@ import {
   dowOf,
   DOW_KO,
   kstDateStr,
+  kstTimeStr,
   weekLabel,
   parseDateStr,
+  classifyDay,
+  verdictFor,
+  openStateFor,
+  haversineKm,
+  findingFor,
 } from '../src/lib/core.js';
-import { cardHtml } from '../src/lib/card.js';
+import { cardHtml, wxBlockHtml } from '../src/lib/card.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -84,6 +90,80 @@ const measuredKst = kstDateTime(meta.measured_at).split(' ')[0];
 const fetchedKst = kstDateTime(meta.fetched_at);
 const WEEKLBL = weekLabel(meta.week_start);
 const PREVWEEKLBL = meta.previous_week_start ? weekLabel(meta.previous_week_start) : null;
+const NEXT_WEEK_START = addDays(meta.week_start, 7); // next Sunday 00:00 KST measurement
+
+/* ------------------------------------------------------------------ */
+/* build-time weather (Open-Meteo snapshot → data/forecast.json)       */
+/* ------------------------------------------------------------------ */
+
+const FORECAST_PATH = path.join(ROOT, 'data/forecast.json');
+const FORECAST = fs.existsSync(FORECAST_PATH) ? JSON.parse(fs.readFileSync(FORECAST_PATH, 'utf8')) : null;
+const FORECAST_TIME_KST = FORECAST?.fetched_at ? kstTimeStr(new Date(FORECAST.fetched_at)) : '';
+const FORECAST_DATE_KST = FORECAST?.fetched_at ? kstDateTime(FORECAST.fetched_at) : '';
+const SEOUL_ORIGIN = origins.find((o) => o.id === 'seoul') || origins[0];
+
+function wxDaysFor(place, dates) {
+  const dm = FORECAST?.byPlace?.[place.id] || {};
+  return dates.map((date) => {
+    const row = dm[date];
+    if (!row) return { date, code: null, kind: 'missing', level: 'missing', label: '예보 없음', precip: false, tmin: null, tmax: null, prob: null, mm: null, wind: null, cold: false, windy: false };
+    return classifyDay({ date, ...row });
+  });
+}
+
+function staticWxView(place, dates, originObj = SEOUL_ORIGIN) {
+  const days = wxDaysFor(place, dates);
+  const open = openStateFor(place, dates);
+  const missingAll = days.every((d) => d.level === 'missing');
+  const verdict = missingAll
+    ? { tone: 'closed', stamp: '예보 없음', detail: 'Open-Meteo 예보 범위 밖', dry: false, allClearLike: false, precip: false, cold: false, windy: false, score: -100, days }
+    : verdictFor(place, days, open);
+  return {
+    days,
+    verdict,
+    open,
+    distanceKm: haversineKm(originObj.lat, originObj.lon, place.lat, place.lon),
+    originShort: originObj.short,
+    mode: dates.length === 2 ? 'weekend' : 'date',
+  };
+}
+
+/** Shared hero numbers for the upcoming weekend (default origin 서울/수도권). */
+function weekendHeroStatic() {
+  const dates = thisWeekend;
+  const views = new Map(outdoor.map((p) => [p.id, staticWxView(p, dates)]));
+  let eligible = 0;
+  let dry = 0;
+  let clear = 0;
+  const closed = [];
+  for (const p of outdoor) {
+    const v = views.get(p.id);
+    if (v.open && v.open.state !== 'open') {
+      closed.push(p);
+      continue;
+    }
+    eligible++;
+    if (v.verdict.dry) dry++;
+    if (v.verdict.dry && v.verdict.allClearLike) clear++;
+  }
+  const sorted = outdoor.slice().sort((a, b) => a.ai_rank - b.ai_rank);
+  const topPlace = sorted[0];
+  const tv = views.get(topPlace.id);
+  const dryBest = sorted.find((p) => {
+    const v = views.get(p.id);
+    return v.verdict.dry && !(v.open && v.open.state !== 'open');
+  });
+  return { views, eligible, dry, clear, closed, topPlace, tv, dryBest, dates, finding: findingFor(outdoor, views, models.length, '이번 주말') };
+}
+const HERO_WEEKEND = FORECAST ? weekendHeroStatic() : null;
+const RANK_MOVES = places.filter((p) => {
+  const c = p.category_ranks?.[0];
+  return c && c.previous_rank != null && c.previous_rank !== c.rank;
+}).length;
+const DOWN_MOVES = places.filter((p) => {
+  const c = p.category_ranks?.[0];
+  return c && c.previous_rank != null && c.previous_rank < c.rank;
+}).length;
 
 function themeName(id) {
   return themeById.get(id)?.name || id;
@@ -101,7 +181,7 @@ const TOPBAR = `
 <div class="topbar">
   <div class="wrap">
     <span><a href="${BASE}">AI는 날씨를 모른다</a> · <span>HW Dev</span></span>
-    <span class="tb-right">GenRank.com ${escapeHtml(WEEKLBL)} · ${escapeHtml(meta.week_start)} 측정 · 방법론 v${escapeHtml(meta.methodology_version)}</span>
+    <span class="tb-right"><span class="tb-badge" title="GenRank 한국어 지수는 일요일 00:00 KST에 새 주로 바뀝니다">매주 일요일 00:00 KST 새 측정 · 이번 주 ${escapeHtml(WEEKLBL)} · 다음 갱신 ${escapeHtml(NEXT_WEEK_START)}</span> · 측정 ${escapeHtml(meta.week_start)} · 방법론 v${escapeHtml(meta.methodology_version)}</span>
   </div>
 </div>`;
 
@@ -158,7 +238,9 @@ function disclosureHtml() {
         <ul>
           <li>겨울 축제 일정은 주최 측 공식 발표(문화체육관광부·지자체·축제 공식 누리집) 기준이며 변경될 수 있습니다. 방문 전 공식 안내를 확인하세요.</li>
           <li>날씨는 Open-Meteo 예보를 방문자의 브라우저에서 실시간으로 불러오며, 한국 시간(Asia/Seoul) 기준 최대 16일 앞까지 조회됩니다.</li>
-          <li>최신 측정 주가 나오면 <code>npm run snapshot &amp;&amp; npm run build</code>로 스냅샷을 다시 읽어 갱신합니다. 이 페이지는 ${escapeHtml(WEEKLBL)}(${escapeHtml(meta.week_start)}) 기준이며, 다음 방법론 v${escapeHtml(meta.methodology_next?.version || '–')}는 ${escapeHtml(meta.methodology_next?.effective_from || '–')} 적용 예정입니다.</li>
+          <li>최신 측정 주가 나오면 <code>npm run snapshot &amp;&amp; npm run build</code>로 스냅샷을 다시 읽어 갱신합니다. 이 페이지는 ${escapeHtml(WEEKLBL)}(${escapeHtml(meta.week_start)}) 기준이며, 다음 방법론 v${escapeHtml(meta.methodology_next?.version || '–')}는 ${escapeHtml(meta.methodology_next?.effective_from || '–')} 적용 예정입니다. 다음 주 갱신은 ${escapeHtml(NEXT_WEEK_START)} 00:00 KST입니다.</li>
+          <li>필터 결과가 0곳이면 “이 조건에 맞는 곳이 없어요” 안내와 비·눈 없는 대안 칩, [필터 초기화]·[⌂ 실내 대안 보기] 버튼이 나옵니다(<a href="${BASE}?theme=mountain&amp;wx=clear">예: ?theme=mountain&amp;wx=clear</a> · <a href="${BASE}screenshots/empty-state.png">빈 결과 화면 스크린샷</a>). 휴대폰 390px 화면은 <a href="${BASE}screenshots/mobile.png">스크린샷</a>에서 볼 수 있습니다.</li>
+          <li>첫 HTML은 빌드 시점 Open-Meteo 예보(${escapeHtml(FORECAST_DATE_KST)} KST)로 미리 계산된 판정을 담고, 방문자 브라우저에서 Open-Meteo 실시간 예보가 도착하면 그 값으로 덮어씁니다.</li>
           <li>GenRank.com은 이 서비스를 보증하지 않습니다. 각 장소·질문·카테고리의 GenRank 페이지로 바로 이동할 수 있습니다.</li>
         </ul>
       </div>
@@ -171,7 +253,9 @@ function disclosureHtml() {
           <dt>질문</dt><dd>${questions.length}개 × AI ${models.length}곳</dd>
           <dt>후보</dt><dd>${places.length}곳 (야외 ${outdoor.length} · 실내 ${indoor.length})</dd>
           <dt>스냅샷</dt><dd>${escapeHtml(fetchedKst)} KST · API ${meta.api_calls}회 · <a href="${BASE}data/snapshot.json">snapshot.json</a></dd>
-          <dt>날씨</dt><dd>Open-Meteo · 브라우저 실시간 호출</dd>
+          <dt>날씨</dt><dd>Open-Meteo · 빌드 시점 예보(첫 HTML) + 브라우저 실시간 갱신</dd>
+          <dt>다음 갱신</dt><dd>${escapeHtml(NEXT_WEEK_START)} 00:00 KST (매주 일요일)</dd>
+          <dt>전주 대비</dt><dd>${meta.previous_week_start ? `${escapeHtml(meta.previous_week_start)} → ${escapeHtml(meta.week_start)}: 카테고리 순위 변동 ${RANK_MOVES}곳(상승 ${RANK_MOVES - DOWN_MOVES} · 하락 ${DOWN_MOVES})` : '–'}</dd>
         </dl>
         <p style="margin:10px 0 0"><a href="${escapeHtml(site.genrank_home)}" target="_blank" rel="noopener">GenRank.com 한국어 지수 ↗</a></p>
       </div>
@@ -225,6 +309,7 @@ ${content}
 ${disclosure ? disclosureHtml() : ''}
 ${FOOTER}
 ${data ? `<script type="application/json" id="snapshot-data">${jsonForScript(data)}</script>` : ''}
+${script && FORECAST ? `<script type="application/json" id="forecast-data">${jsonForScript(FORECAST)}</script>` : ''}
 ${script ? `<script type="module" src="${BASE}assets/app.js"></script>` : ''}
 </body>
 </html>`;
@@ -294,28 +379,60 @@ function controlsHtml(defaultWx = 'all', defaultTheme = 'all', defaultSort = 'ai
 </section>`;
 }
 
+function heroStaticParts() {
+  if (!HERO_WEEKEND) return null;
+  const { dry, eligible, closed, topPlace, tv, dryBest, views } = HERO_WEEKEND;
+  const headword = '이번 주말';
+  const lineHtml = closed.length ? `${headword} 갈 수 있고 <span class="nw">비·눈</span> 없는 곳은` : `${headword} <span class="nw">비·눈</span> 없는 곳은`;
+  const part = (v) => escapeHtml(v.verdict.detail);
+  let sub;
+  if (dry === 0) {
+    sub = `AI 추천 1위 <b>${escapeHtml(topPlace.name)}</b>은 ${part(tv)}. ${headword} 문 여는 ${eligible}곳 모두 비·눈 예보가 있습니다 — 아래 <b>실내 대안</b>을 보세요.`;
+  } else if (dry === eligible) {
+    sub = `${headword} 문 여는 ${eligible}곳 모두 비·눈 예보가 없습니다. AI 추천 1위 <b>${escapeHtml(topPlace.name)}</b>은 ${part(tv)}.`;
+  } else {
+    const best = dryBest ? `이 중 가장 앞선 곳은 <b>${dryBest.ai_rank}위 ${escapeHtml(dryBest.name)}</b>(${part(views.get(dryBest.id))})입니다.` : '';
+    sub = `AI 추천 1위 <b>${escapeHtml(topPlace.name)}</b>은 ${part(tv)}. ${best}`;
+  }
+  const closedNote = closed.length ? ` · 문 닫은 곳 ${closed.length}곳(${closed.map((p) => escapeHtml(p.name)).join(', ')})` : '';
+  const wxNote = `날씨 Open-Meteo 빌드 시점 예보(${FORECAST_TIME_KST} KST 기준 · 브라우저에서 실시간 갱신)`;
+  const metaText = `${headword} 기준 문 여는 곳 ${eligible}곳${closedNote} · ${wxNote} · AI 추천 출처 GenRank.com (${WEEKLBL} · 방법론 v${meta.methodology_version})`;
+  return { count: dry, lineHtml, sub, metaText, finding: HERO_WEEKEND.finding };
+}
+
 function heroHtml({ asH1 = true }) {
   const tag = asH1 ? 'h1' : 'p';
   const range = `이번 주말 · ${fmtMDKo(thisWeekend[0])}(${DOW_KO[dowOf(thisWeekend[0])]})–${parseDateStr(thisWeekend[1]).d}일(${DOW_KO[dowOf(thisWeekend[1])]})`;
+  const h = heroStaticParts();
+  const count = h ? h.count : '…';
+  const lineHtml = h ? h.lineHtml : '이번 주말 <span class="nw">비·눈</span> 없는 곳은';
+  const subHtml = h ? h.sub : `Open-Meteo에서 이 주말 예보를 불러와 AI가 뽑은 ${outdoor.length}곳을 거르는 중입니다. 잠시만 기다려 주세요.`;
+  const metaText = h ? h.metaText : `AI 추천 출처: GenRank.com (${WEEKLBL} · 방법론 v${meta.methodology_version}) · 날씨: Open-Meteo · 기준 시간: 한국 시간(KST)`;
+  const findingBlock = h
+    ? `<p class="hero-finding" id="hero-finding"><b class="finding-lab">데이터에서 찾은 발견</b> ${h.finding}<span class="finding-src">근거: GenRank.com ${escapeHtml(WEEKLBL)} AI ${models.length}곳 추천 순위 × Open-Meteo ${thisWeekend.map((d) => fmtMD(d)).join('–')} 예보</span></p>`
+    : `<p class="hero-finding" id="hero-finding" hidden></p>`;
   return `
 <section class="hero">
   <div class="wrap">
     <div class="hero-kicker"><span class="k-dot"></span><span id="hero-kicker-text">${escapeHtml(range)}</span></div>
-    <${tag} class="hero-title">AI ${models.length}곳이 뽑은 <span id="hero-total">${outdoor.length}</span>곳 중,<br><span id="hero-line">이번 주말 <span class="nw">비·눈</span> 없는 곳은</span> <em id="hero-count">…</em><span class="unit">곳</span></${tag}>
-    <p class="hero-sub" id="hero-sub">Open-Meteo에서 이 주말 예보를 불러와 AI가 뽑은 ${outdoor.length}곳을 거르는 중입니다. 잠시만 기다려 주세요.</p>
-    <p class="hero-meta" id="hero-meta">AI 추천 출처: GenRank.com (${escapeHtml(WEEKLBL)} · 방법론 v${escapeHtml(meta.methodology_version)}) · 날씨: Open-Meteo · 기준 시간: 한국 시간(KST)</p>
+    <${tag} class="hero-title">AI ${models.length}곳이 뽑은 <span id="hero-total">${outdoor.length}</span>곳 중,<br><span id="hero-line">${lineHtml}</span> <em id="hero-count">${count}</em><span class="unit">곳</span></${tag}>
+    <p class="hero-sub" id="hero-sub">${subHtml}</p>
+    ${findingBlock}
+    <p class="hero-meta" id="hero-meta">${escapeHtml(metaText)}</p>
   </div>
 </section>`;
 }
 
-function boardHtml(defaultOrigin = 'seoul') {
-  const cards = outdoor.map((p) => cardHtml(p, { base: BASE, models })).join('\n');
+function boardHtml(defaultOrigin = 'seoul', sortName = 'AI 추천순') {
+  const o = origins.find((x) => x.id === defaultOrigin) || SEOUL_ORIGIN;
+  const cards = outdoor.map((p) => cardHtml(p, { base: BASE, models, wx: FORECAST ? staticWxView(p, thisWeekend, o) : null })).join('\n');
+  const countHtml = FORECAST ? `<b>${outdoor.length}</b>곳 표시 중 · 전체 ${outdoor.length}곳 · ${sortName}` : `전체 ${outdoor.length}곳 · 예보 불러오는 중`;
   return `
 <div class="wrap">
   <noscript><div class="notice"><span>지금은 JavaScript가 꺼져 있어 실시간 날씨 예보와 필터가 동작하지 않습니다. GenRank.com AI 추천 정보와 장소 링크는 그대로 보실 수 있습니다.</span></div></noscript>
   <div id="wx-notice" aria-live="polite"></div>
   <div class="board-head">
-    <span id="board-count">전체 ${outdoor.length}곳 · 예보 불러오는 중</span>
+    <span id="board-count">${countHtml}</span>
     <span>출처: GenRank.com (${escapeHtml(WEEKLBL)} · v${escapeHtml(meta.methodology_version)}) · 날씨: Open-Meteo</span>
   </div>
   <div class="board" id="board">
@@ -428,7 +545,7 @@ function buildOrigins() {
 </section>
 ${heroHtml({ asH1: false })}
 ${controlsHtml('all', 'all', 'distance', o.id)}
-${boardHtml(o.id)}`;
+${boardHtml(o.id, '가까운 순')}`;
     write(
       `${rPath(o.id)}index.html`,
       shell({
@@ -455,7 +572,7 @@ function buildDates() {
     const title = `${fmtLongKo(date)} 주말 날씨 — AI가 뽑은 ${outdoor.length}곳 (GenRank.com × Open-Meteo)`;
     const description = `${fmtLongKo(date)}(${dow}) 하루 기준으로 GenRank.com AI 6곳이 뽑은 국내 주말 후보 ${outdoor.length}곳의 Open-Meteo 예보(기온·강수확률·바람)를 확인하세요. 출처: GenRank.com`;
     const og = ogItem(`d-${date}`, `GenRank.com ${WEEKLBL} × Open-Meteo`, `${m}월 ${d}일 (${dow}) 주말 날씨`, `AI ${models.length}곳이 뽑은 ${outdoor.length}곳, 이 날 비·눈은?`);
-    const cards = outdoor.map((p) => cardHtml(p, { base: BASE, models })).join('\n');
+    const cards = outdoor.map((p) => cardHtml(p, { base: BASE, models, wx: FORECAST ? staticWxView(p, [date]) : null })).join('\n');
     const content = `
 <section class="page-head">
   <div class="wrap">
@@ -472,7 +589,7 @@ function buildDates() {
   <noscript><div class="notice"><span>지금은 JavaScript가 꺼져 있어 실시간 날씨 예보와 필터가 동작하지 않습니다. GenRank.com AI 추천 정보와 장소 링크는 그대로 보실 수 있습니다.</span></div></noscript>
   <div id="wx-notice" aria-live="polite"></div>
   <div class="board-head">
-    <span id="board-count">전체 ${outdoor.length}곳 · 예보 불러오는 중</span>
+    <span id="board-count">${FORECAST ? `<b>${outdoor.length}</b>곳 표시 중 · 전체 ${outdoor.length}곳 · AI 추천순` : `전체 ${outdoor.length}곳 · 예보 불러오는 중`}</span>
     <span>출처: GenRank.com (${escapeHtml(WEEKLBL)} · v${escapeHtml(meta.methodology_version)}) · 날씨: Open-Meteo</span>
   </div>
   <div class="board" id="board">
@@ -516,6 +633,31 @@ function placeFaq(place) {
     lines.push(`개최 기간은 ${s.start.replaceAll('-', '.')} ~ ${s.end.replaceAll('-', '.')}, 장소는 ${escapeHtml(s.venue)}입니다. ${escapeHtml(s.note || '')}`);
   }
   return lines;
+}
+
+function placeWxPanelHtml(p) {
+  if (!FORECAST) return `<div class="wx-loading"><span>예보 불러오는 중…</span></div>`;
+  const blocks = [
+    { label: '오늘', dates: datesForMode('today', BUILD_TODAY) },
+    { label: '이번 주말', dates: thisWeekend },
+    { label: '다음 주말', dates: nextWeekend },
+  ];
+  return blocks
+    .map((b) => {
+      const v = staticWxView(p, b.dates);
+      const openNote = v.open
+        ? v.open.state === 'open'
+          ? `<span class="chip">축제 기간 중</span>`
+          : `<span class="chip">${escapeHtml(fmtMD(v.open.start))} 개막 · 이 날은 축제 전</span>`
+        : '';
+      return `
+        <div class="wx-panel-row">
+          <h4>${b.label} <small>${b.dates.map((d) => `${fmtMD(d)} ${DOW_KO[dowOf(d)]}`).join(' · ')}</small></h4>
+          ${wxBlockHtml(p, { ...v, mode: 'block', hideDist: true })}
+          ${openNote}
+        </div>`;
+    })
+    .join('');
 }
 
 function buildPlaces() {
@@ -626,8 +768,7 @@ function buildPlaces() {
   </div>
 </section>
 <div class="wrap-narrow">
-  <div class="place-wx-panel" id="place-wx">
-    <div class="wx-loading"><span>예보 불러오는 중…</span></div>
+  <div class="place-wx-panel" id="place-wx">${placeWxPanelHtml(p)}
   </div>
 
   <section class="section">
@@ -896,6 +1037,10 @@ function copyAssets() {
   write('assets/lib/card.js', fs.readFileSync(path.join(ROOT, 'src/lib/card.js'), 'utf8'));
   write('data/snapshot.json', fs.readFileSync(path.join(ROOT, 'data/snapshot.json'), 'utf8'));
   write('api-code.txt', apiScriptSrc);
+  for (const name of ['mobile.png', 'desktop.png', 'empty-state.png']) {
+    const src = path.join(ROOT, 'screenshots', name);
+    if (fs.existsSync(src)) write(`screenshots/${name}`, fs.readFileSync(src));
+  }
   write(
     'favicon.svg',
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="10" fill="#f2ede1"/><circle cx="32" cy="32" r="17" fill="none" stroke="#17160f" stroke-width="4"/><path d="M32 8v7M32 49v7M8 32h7M49 32h7M15 15l5 5M44 44l5 5M49 15l-5 5M20 44l-5 5" stroke="#17160f" stroke-width="4" stroke-linecap="round"/><circle cx="32" cy="32" r="6" fill="#b23a22"/></svg>\n`

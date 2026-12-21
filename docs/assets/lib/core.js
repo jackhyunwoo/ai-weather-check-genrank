@@ -351,3 +351,54 @@ export function modelBadge(model) {
 export function fmtScore(score) {
   return Number(score).toFixed(2);
 }
+
+/**
+ * "데이터에서 찾은 발견" — computed from GenRank.com rankings × the weather view.
+ * Returned as plain sentences (HTML-escaped), used in the hero (static + live).
+ *
+ * @param {Array} outdoor  outdoor places (theme !== 'indoor') with ai_rank
+ * @param {Map}   views    place.id → weather view ({ verdict, open, ... })
+ * @param {number} modelsTotal  number of AI services (6)
+ * @param {string} headword  '이번 주말' | '다음 주말' | '오늘' | 'M월 D일'
+ */
+export function findingFor(outdoor, views, modelsTotal, headword = '이번 주말') {
+  const sorted = outdoor.slice().sort((a, b) => a.ai_rank - b.ai_rank);
+  const isClosed = (p) => {
+    const v = views.get(p.id);
+    return !!(v && v.open && v.open.state !== 'open');
+  };
+  const passable = (p) => {
+    const v = views.get(p.id);
+    return !!(v && v.verdict.dry && !isClosed(p));
+  };
+  const detail = (p) => (views.get(p.id) ? views.get(p.id).verdict.detail : '');
+  const TOP = Math.min(5, sorted.length);
+  const top = sorted.slice(0, TOP);
+  const topOk = top.filter(passable);
+  const unanimous = sorted.filter((p) => p.models_count === modelsTotal);
+  const uniOk = unanimous.filter(passable);
+  const best = sorted.find(passable);
+  const closed = sorted.filter(isClosed);
+  const sentences = [];
+
+  if (unanimous.length) {
+    const names = uniOk.length <= 2 && uniOk.length > 0 ? `(${uniOk.map((p) => `${p.ai_rank}위 ${escapeHtml(p.name)}`).join(' · ')})` : '';
+    const tail = uniOk.length === 0 ? '한 곳도 없습니다' : `${uniOk.length}곳${names}${uniOk.length <= 1 ? '뿐' : ''}입니다`;
+    sentences.push(`AI ${modelsTotal}곳이 모두 추천한 ${unanimous.length}곳 중 ${headword} 갈 수 있는 곳은 ${tail}.`);
+  }
+  if (topOk.length === 0) {
+    const allPrecip = top.every((p) => {
+      const v = views.get(p.id);
+      return v && v.verdict.precip;
+    });
+    if (allPrecip) sentences.push(`AI 추천 상위 ${TOP}곳(${top.map((p) => escapeHtml(p.name)).join('·')})은 모두 ${headword} 비·눈 예보입니다.`);
+    else sentences.push(`AI 추천 상위 ${TOP}곳 중 ${headword} 갈 수 있는 곳은 없습니다.`);
+  } else {
+    sentences.push(`AI 추천 상위 ${TOP}곳 중 ${headword} 갈 수 있는 곳은 ${topOk.length}곳입니다.`);
+  }
+  if (best) sentences.push(`가장 앞선 대안은 ${best.ai_rank}위 ${escapeHtml(best.name)}입니다.`);
+  else sentences.push(`후보 ${sorted.length}곳 모두 비·눈 예보이거나 문을 닫았습니다 — 실내 대안을 보세요.`);
+  if (closed.length) sentences.push(`문 닫은 축제 ${closed.length}곳(${closed.map((p) => escapeHtml(p.name)).join(' · ')})은 제외했습니다.`);
+
+  return sentences.join(' ');
+}
