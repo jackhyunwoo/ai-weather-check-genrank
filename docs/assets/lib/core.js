@@ -334,7 +334,7 @@ export function buildIcs({ place, weekendSat, originName, siteUrl }) {
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//HW Dev//AI는 날씨를 모른다//KO',
+    'PRODID:-//HW Dev//AI 만장일치의 배신//KO',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     ...placeEventLines({ place, weekendSat, originName, siteUrl, dtstamp: icsDtstamp() }),
@@ -352,10 +352,10 @@ export function buildMultiIcs({ places, weekendSat, originName, siteUrl }) {
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//HW Dev//AI는 날씨를 모른다//KO',
+    'PRODID:-//HW Dev//AI 만장일치의 배신//KO',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
-    `X-WR-CALNAME:${icsEscape(`이번 주말 갈 곳 ${places.length}곳 — AI는 날씨를 모른다`)}`,
+    `X-WR-CALNAME:${icsEscape(`이번 주말 갈 곳 ${places.length}곳 — AI 만장일치의 배신`)}`,
   ];
   for (const place of places) lines.push(...placeEventLines({ place, weekendSat, originName, siteUrl, dtstamp }));
   lines.push('END:VCALENDAR');
@@ -373,17 +373,17 @@ export function buildFridayReminderIcs({ firstFriday, siteUrl, count = 8 }) {
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//HW Dev//AI는 날씨를 모른다//KO',
+    'PRODID:-//HW Dev//AI 만장일치의 배신//KO',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
-    `X-WR-CALNAME:${icsEscape('금요일 18:00 주말 날씨 다시 보기 — AI는 날씨를 모른다')}`,
+    `X-WR-CALNAME:${icsEscape('금요일 18:00 주말 다시 보기 — AI 만장일치의 배신')}`,
     'BEGIN:VEVENT',
     'UID:weekly-friday-reminder@ai-weather-check',
     `DTSTAMP:${dtstamp}`,
     `DTSTART:${icsDateUtc(firstFriday, 18, 0)}`,
     `DTEND:${icsDateUtc(firstFriday, 18, 15)}`,
     `RRULE:FREQ=WEEKLY;COUNT=${count}`,
-    `SUMMARY:${icsEscape('이번 주말 날씨 다시 보기 — AI는 날씨를 모른다')}`,
+    `SUMMARY:${icsEscape('이번 주말 다시 보기 — AI 만장일치의 배신')}`,
     `DESCRIPTION:${icsEscape(desc)}`,
     `URL:${siteUrl}`,
     'BEGIN:VALARM',

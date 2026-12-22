@@ -1,5 +1,5 @@
 /* ==========================================================================
-   AI는 날씨를 모른다 — 신문 일기예보판 / 시간표 estilo
+   AI 만장일치의 배신 — 신문 일기예보판 / 시간표 estilo
    Paper, ink, one vermilion accent. No gradients, no glass, no emoji.
    ========================================================================== */
 
@@ -161,7 +161,7 @@ img, svg { display: block; }
   padding: 4px 10px; font-size: 13px; color: var(--ink);
 }
 .ctrl-spacer { flex: 1 1 auto; }
-.sortlab { font-family: var(--font-mono); font-size: 11px; color: var(--ink-3); }
+.sortlab { font-family: var(--font-mono); font-size: 11px; color: var(--ink-3); white-space: nowrap; flex: 0 0 auto; }
 
 /* ---------------- board ---------------- */
 .board-head {
@@ -539,4 +539,73 @@ button.btn-ics { display: inline-flex; align-items: center; justify-content: cen
   .card-cta .btn-ics { padding: 8px 12px; }
   .hero-return { font-size: 11px; }
   .board-head { flex-direction: column; gap: 2px; }
+}
+
+/* ---------------- round 7: 「AI 만장일치의 배신」 weekly verdict report ---------------- */
+.hero-score {
+  display: flex; align-items: baseline; gap: 10px 22px; flex-wrap: wrap;
+  margin: 16px 0 8px; padding: 14px 18px;
+  background: var(--paper-3); border: 1px solid var(--rule); border-left: 6px solid var(--red);
+  max-width: 900px;
+}
+.hero-score-num {
+  font-family: var(--font-serif); font-weight: 900;
+  font-size: clamp(3.4rem, 9vw, 6rem); line-height: 0.95; letter-spacing: -0.03em;
+  color: var(--red); font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.hero-score-num .pct { font-size: 0.45em; margin-left: 0.05em; }
+.hero-score-lab { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.hero-score-lab b { font-family: var(--font-serif); font-weight: 900; font-size: clamp(1.15rem, 2.2vw, 1.55rem); letter-spacing: -0.01em; }
+.hero-score-lab span { font-family: var(--font-mono); font-size: 12px; line-height: 1.55; color: var(--ink-2); }
+.hero-report .hero-sub a { color: inherit; text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 2px; }
+.hero-report .hero-sub a:hover { color: var(--red); text-decoration-color: var(--red); }
+
+.report-section .report-lead { font-size: 15px; color: var(--ink); max-width: 88ch; word-break: keep-all; }
+.report-mode-note {
+  margin: 10px 0 0; padding: 8px 12px; font-size: 13px; line-height: 1.55; color: var(--ink);
+  background: var(--paper-3); border-left: 4px solid var(--gold);
+}
+.report-mode-note[hidden] { display: none; }
+.report-board { border-top: 2px solid var(--ink); margin-top: 6px; padding-bottom: 8px; }
+.report-board-lead { font-size: 14.5px; color: var(--ink-2); max-width: 88ch; margin: 0 0 4px; word-break: keep-all; }
+.report-board .controls { margin-top: 10px; }
+
+.rate-chart { display: grid; gap: 8px; margin: 14px 0 8px; max-width: 920px; }
+.rate-row {
+  display: grid; grid-template-columns: 126px minmax(0, 1fr) 210px; gap: 8px 14px; align-items: center;
+  font-size: 13.5px;
+}
+.rate-grade b { font-family: var(--font-serif); font-weight: 900; font-size: 1.22rem; margin-right: 5px; font-variant-numeric: tabular-nums; }
+.rate-grade span { font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-3); }
+.rate-bar { height: 22px; background: var(--paper-2); border: 1px solid var(--rule); position: relative; }
+.rate-fill { display: block; height: 100%; background: var(--ink-2); }
+.rate-row.is-uni .rate-fill { background: var(--red); }
+.rate-row.is-uni .rate-grade b { color: var(--red); }
+.rate-val b { font-family: var(--font-serif); font-weight: 900; font-size: 1.1rem; margin-right: 6px; font-variant-numeric: tabular-nums; }
+.rate-val span { font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-3); }
+.rate-row.rate-total { border-top: 1px dashed var(--rule); padding-top: 8px; }
+
+.fate-tbl .stamp { font-size: 0.85rem; }
+.fate-tbl .rc { font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-3); }
+.fate-reason { font-weight: 700; font-size: 13px; }
+.fate-reason.reason-pass { color: var(--green); }
+.fate-reason.reason-fail { color: var(--red); }
+
+.trap-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 12px 0 4px; }
+.trap-card { border: 1px solid var(--rule); border-top: 4px solid var(--red); background: var(--paper-3); padding: 14px 16px 12px; min-width: 0; }
+.trap-card .trap-k { display: block; font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.1em; color: var(--red); margin-bottom: 4px; }
+.trap-card h3 { font-family: var(--font-serif); font-weight: 900; font-size: 1.2rem; line-height: 1.3; margin: 0 0 6px; word-break: keep-all; }
+.trap-card p { margin: 6px 0 0; font-size: 14px; color: var(--ink-2); line-height: 1.65; word-break: keep-all; }
+.trap-card .trap-ev { font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-2); margin-top: 10px; }
+.trap-card .trap-ev a { color: var(--ink); }
+
+@media (max-width: 760px) {
+  .trap-grid { grid-template-columns: 1fr; }
+  .rate-row { grid-template-columns: 108px minmax(0, 1fr); }
+  .rate-val { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+}
+@media (max-width: 680px) {
+  .hero-score { padding: 12px 14px; }
+  .hero-score-num { font-size: clamp(3.2rem, 17vw, 4.6rem); }
+  .report-board-lead { font-size: 14px; }
 }

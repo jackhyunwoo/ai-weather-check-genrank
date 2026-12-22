@@ -92,7 +92,7 @@ def main():
         d = ImageDraw.Draw(img)
         # masthead rule
         d.rectangle([0, 0, W, 10], fill=INK)
-        d.text((64, 40), "AI는 날씨를 모른다", font=load_font(serif_path, 36), fill=INK, stroke_width=1, stroke_fill=INK)
+        d.text((64, 40), "AI 만장일치의 배신", font=load_font(serif_path, 36), fill=INK, stroke_width=1, stroke_fill=INK)
         f_mono = load_font(sans_path, 22)
         right = "출처: GenRank.com"
         rw = d.textlength(right, font=f_mono)
@@ -130,7 +130,7 @@ def main():
         sd = ImageDraw.Draw(stamp)
         sd.rectangle([2, 2, 168, 58], outline=RED + (255,), width=3)
         f_st = load_font(serif_path, 26)
-        sd.text((22, 12), "주말 결정판", font=f_st, fill=RED + (255,), stroke_width=1, stroke_fill=RED + (255,))
+        sd.text((22, 12), "합의 검증", font=f_st, fill=RED + (255,), stroke_width=1, stroke_fill=RED + (255,))
         stamp = stamp.rotate(-3, expand=1, resample=Image.BICUBIC)
         img.paste(stamp, (W - 260, 118), stamp)
 

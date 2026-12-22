@@ -27,8 +27,8 @@
   }
  },
  "site": {
-  "name": "AI는 날씨를 모른다",
-  "tagline": "이번 주말, AI가 뽑은 1위에 비가 온다",
+  "name": "AI 만장일치의 배신",
+  "tagline": "6곳이 다 1위라던 8곳, 이번 주말 갈 수 있는 곳은 1곳",
   "author": "HW Dev",
   "repo": "https://github.com/jackhyunwoo/ai-weather-check-genrank",
   "genrank_home": "https://www.genrank.com/ko-kr",

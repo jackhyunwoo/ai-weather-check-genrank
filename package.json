@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "AI는 날씨를 모른다 — GenRank.com AI 추천 주말 후보 × Open-Meteo 실시간 예보",
+  "description": "AI 만장일치의 배신 — GenRank.com AI 6곳 만장일치 추천을 Open-Meteo 예보·공식 개장일로 채점하는 주간 판정 리포트",
   "author": "HW Dev",
   "license": "MIT",
   "scripts": {
