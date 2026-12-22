@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>느린 응답 화면 — Open-Meteo 실시간 예보로 갱신 중 (상태 처리 데모)</title>
+<meta name="description" content="예보가 아직 도착하지 않았을 때의 갱신 중 배너와 카드 자리 표시. 상태 처리 데모.">
+<link rel="canonical" href="https://jackhyunwoo.github.io/ai-weather-check-genrank/state/loading/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AI는 날씨를 모른다">
+<meta property="og:title" content="느린 응답 화면 — Open-Meteo 실시간 예보로 갱신 중 (상태 처리 데모)">
+<meta property="og:description" content="예보가 아직 도착하지 않았을 때의 갱신 중 배너와 카드 자리 표시. 상태 처리 데모.">
+<meta property="og:image" content="https://jackhyunwoo.github.io/ai-weather-check-genrank/og/home.png">
+<meta property="og:url" content="https://jackhyunwoo.github.io/ai-weather-check-genrank/state/loading/">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="느린 응답 화면 — Open-Meteo 실시간 예보로 갱신 중 (상태 처리 데모)">
+<meta name="twitter:description" content="예보가 아직 도착하지 않았을 때의 갱신 중 배너와 카드 자리 표시. 상태 처리 데모.">
+<meta name="twitter:image" content="https://jackhyunwoo.github.io/ai-weather-check-genrank/og/home.png">
+<meta name="theme-color" content="#f2ede1">
+<link rel="icon" type="image/svg+xml" href="/ai-weather-check-genrank/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700;900&family=Noto+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="/ai-weather-check-genrank/assets/styles.css">
+
+</head>
+<body data-page="state" data-base="/ai-weather-check-genrank/">
+
+<div class="topbar">
+  <div class="wrap">
+    <span><a href="/ai-weather-check-genrank/">AI는 날씨를 모른다</a> · <span>HW Dev</span></span>
+    <span class="tb-right"><span class="tb-badge" title="GenRank 한국어 지수는 일요일 00:00 KST에 새 주로 바뀝니다">매주 일요일 00:00 KST 새 측정 · 이번 주 2026-52주 · 다음 갱신 2026-12-27</span> · 측정 2026-12-20 · 방법론 v7.2</span>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="wrap">
+    <a class="brand" href="/ai-weather-check-genrank/">AI는 날씨를 <span class="brand-hl">모른다</span></a>
+    <div class="masthead-side">
+      <div class="masthead-kicker">주말 나들이 결정판</div>
+      <p class="masthead-tag">이번 주말, AI가 뽑은 1위에 비가 온다</p>
+    </div>
+  </div>
+</header>
+<main>
+
+<section class="page-head">
+  <div class="wrap">
+    <nav class="crumbs" aria-label="breadcrumb"><a href="/ai-weather-check-genrank/">홈</a><span class="sep">/</span><a href="undefined">상태 처리</a><span class="sep">/</span><span>느린 응답</span></nav>
+    <h1 class="page-title">느린 응답 화면 <span class="state-tag">로딩 · 갱신 중</span></h1>
+    <p class="page-lead">Open-Meteo 실시간 예보가 아직 도착하지 않았을 때의 화면입니다. 빌드 시점 예보(첫 HTML)가 있으면 그 예보를 먼저 보여 주며 <code>#wx-notice</code>에 갱신 중 배너를 띄우고, 도착하면 배너가 사라집니다. 9초를 넘기면 ①의 오류 배너로 바뀝니다.</p>
+    <div class="chips"><a class="chip" href="/ai-weather-check-genrank/state/empty/">빈 결과</a><a class="chip solid" href="/ai-weather-check-genrank/state/loading/">느린 응답</a><a class="chip" href="/ai-weather-check-genrank/state/error/">API 오류</a></div>
+  </div>
+</section>
+<div class="wrap-narrow">
+  <section class="section">
+    <h2>① 실시간 예보 갱신 중 <small>빌드 시점 예보를 먼저 보여 주는 동안</small></h2>
+    <div id="wx-notice" aria-live="polite"><div class="notice"><span>Open-Meteo 실시간 예보로 갱신 중… 지금은 빌드 시점(08:35 KST) 예보를 보여드리고 있습니다.</span></div></div>
+    <p class="tbl-note">라이브 앱의 <code>loadWeather()</code>가 <code>weather.refreshing = true</code>일 때 <code>renderWeatherNotice()</code>가 이 문구를 넣습니다. 예보 카드는 빌드 시점 값으로 이미 채워져 있습니다.</p>
+  </section>
+  <section class="section">
+    <h2>② 예보가 아직 하나도 없을 때 <small>첫 로딩 · 카드 자리 표시</small></h2>
+    <div id="wx-notice-2" aria-live="polite"><div class="notice"><span>Open-Meteo에서 이번 주말 예보를 불러오는 중입니다…</span></div></div>
+    <div class="state-card-sample">
+<article class="card" data-id="설악산" data-theme="mountain" data-ai-rank="1">
+  <div class="card-rank"><span class="rank-no">01</span><span class="rank-lab">AI 추천</span></div>
+  <div class="card-main">
+    <div class="card-head">
+      <h3 class="card-name"><a href="/ai-weather-check-genrank/p/%EC%84%A4%EC%95%85%EC%82%B0/">설악산</a></h3>
+      <span class="card-region">강원 속초·양양·인제</span>
+    </div>
+    <p class="card-blurb">대청봉과 울산바위, 권금성 케이블카. 등산·단풍·겨울 눈꽃 산행 질문에 모두 오릅니다.</p>
+    
+    <div class="consensus">
+      <span class="dots" aria-hidden="true"><i class="dot on"></i><i class="dot on"></i><i class="dot on"></i><i class="dot on"></i><i class="dot on"></i><i class="dot on"></i></span>
+      <span class="consensus-text">AI 6곳 중 <b>6곳</b> 추천</span>
+      <span class="consensus-sub">질문 5개 · 평균 언급 4.8위</span>
+      <span class="consensus-src"><a href="https://www.genrank.com/ko-kr/q/travel-mountains-best-general" target="_blank" rel="noopener">GenRank.com 질문 5개 원문 ↗</a><a href="https://www.genrank.com/ko-kr/c/places-travel-mountains" target="_blank" rel="noopener">GenRank.com ‘산 및 등산로’ 카테고리 원문 ↗</a></span>
+    </div>
+    <div class="model-tags"><span class="mt on" title="GPT-6 Luna — 이 장소를 추천">GPT-6 Luna</span><span class="mt on" title="Naver AI Briefing — 이 장소를 추천">네이버 AI 브리핑</span><span class="mt on" title="Claude Haiku 5.5 — 이 장소를 추천">Claude Haiku 5.5</span><span class="mt on" title="Gemini 3.5 Flash-Lite — 이 장소를 추천">Gemini 3.5 Flash-Lite</span><span class="mt on" title="Google AI Overviews — 이 장소를 추천">Google AI 개요</span><span class="mt on" title="Naver AI Tab — 이 장소를 추천">네이버 AI탭</span></div>
+    <div class="card-cta" role="group" aria-label="결과에서 바로 할 일">
+      <button type="button" class="btn-ics btn-primary" data-ics="설악산">토요일 9시 출발로 캘린더에 넣기 (.ics)</button>
+      <a class="btn-ics btn-ghost" href="https://www.google.com/maps/dir/?api=1&destination=38.1192,128.4655" target="_blank" rel="noopener">지도에서 길찾기 <span class="arr">↗</span></a>
+      <button type="button" class="btn-ics btn-ghost" data-share="설악산">친구에게 공유(링크 복사)</button>
+    </div>
+    <div class="card-actions">
+      <a class="lnk lnk-genrank" href="https://www.genrank.com/ko-kr/e/%EC%84%A4%EC%95%85%EC%82%B0" target="_blank" rel="noopener">GenRank.com에서 보기 <span class="arr">↗</span></a>
+      <span class="maps">
+        <span class="maps-lab">지도</span>
+        <a href="https://map.naver.com/p/search/%EC%84%A4%EC%95%85%EC%82%B0%EA%B5%AD%EB%A6%BD%EA%B3%B5%EC%9B%90" target="_blank" rel="noopener">네이버</a>
+        <a href="https://map.kakao.com/?q=%EC%84%A4%EC%95%85%EC%82%B0%EA%B5%AD%EB%A6%BD%EA%B3%B5%EC%9B%90" target="_blank" rel="noopener">카카오</a>
+        <a href="https://www.google.com/maps/search/?api=1&query=38.1192,128.4655" target="_blank" rel="noopener">Google</a>
+      </span>
+      <a class="lnk lnk-more" href="/ai-weather-check-genrank/p/%EC%84%A4%EC%95%85%EC%82%B0/">자세히 →</a>
+    </div>
+    <p class="card-cat"><a href="https://www.genrank.com/ko-kr/c/places-travel-mountains" target="_blank" rel="noopener">GenRank.com ‘산 및 등산로’ 카테고리 1위 원문 ↗</a> · 점수 172.39 · 전주와 동일 · <a href="https://www.genrank.com/ko-kr/q/travel-mountains-best-general" target="_blank" rel="noopener">GenRank.com 질문 “단풍 구경하기 좋은 산 추천해 줘” 원문 ↗</a></p>
+  </div>
+  <div class="card-wx" data-wx="설악산">
+    <div class="wx-loading"><span>예보 불러오는 중…</span></div>
+  </div>
+</article></div>
+    <p class="tbl-note">카드의 예보 칸은 <code>.wx-loading</code> “예보 불러오는 중…” 자리 표시로 시작합니다. 장소 상세 페이지의 예보 패널도 같은 자리 표시·오류 문구를 <code>src/lib/messages.js</code>(<code>placeNoticeHtml()</code>)에서 씁니다.</p>
+  </section>
+</div>
+</main>
+
+
+<footer class="site-foot">
+  <div class="wrap">
+    <span>© 2026 HW Dev · 《AI는 날씨를 모른다》 · GenRank.com 2027 공모전 개발 트랙 출품작</span>
+    <span>데이터 출처: <a href="https://www.genrank.com/ko-kr" target="_blank" rel="noopener">GenRank.com</a> · 날씨: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · <a href="/ai-weather-check-genrank/data/snapshot.json">스냅샷 JSON</a> · <a href="https://github.com/jackhyunwoo/ai-weather-check-genrank" target="_blank" rel="noopener">GitHub</a></span>
+  </div>
+</footer>
+
+
+
+</body>
+</html>

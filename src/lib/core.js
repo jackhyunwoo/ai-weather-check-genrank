@@ -258,6 +258,7 @@ export function mapLinks(place) {
     naver: `https://map.naver.com/p/search/${q}`,
     kakao: `https://map.kakao.com/?q=${q}`,
     google: `https://www.google.com/maps/search/?api=1&query=${place.lat},${place.lon}`,
+    directions: `https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lon}`,
   };
 }
 
@@ -275,20 +276,19 @@ function icsEscape(text) {
   return String(text).replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
 }
 
-/**
- * Build a 2-event calendar: Friday evening "check tomorrow's forecast" reminder
- * and Saturday's departure. Dates follow the selected weekend (or the next Saturday for "오늘").
- */
-export function buildIcs({ place, weekendSat, originName, siteUrl }) {
+const icsDtstamp = () => new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+
+/** 2 VEVENTs for one place: Friday 18:00 "check tomorrow's forecast" reminder + Saturday 09:00 departure. */
+function placeEventLines({ place, weekendSat, originName, siteUrl, dtstamp }) {
   const sat = weekendSat;
   const fri = addDays(sat, -1);
-  const dtstamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
-  const uidBase = `${place.slug}-${sat}`.replace(/[^A-Za-z0-9-]/g, '_');
+  const uidBase = `${place.entity_id || `p-${encodeURIComponent(place.slug)}-${place.id}`}-${sat}`.replace(/[^A-Za-z0-9-]/g, '_');
   const maps = mapLinks(place);
+  const pageUrl = `${siteUrl}${siteUrl.endsWith('/') ? '' : '/'}p/${encodeURIComponent(place.id)}/`;
   const desc1 = [
     `내일(${fmtMDKo(sat)} ${DOW_KO[dowOf(sat)]}요일) ${place.name} 날씨를 다시 확인하세요.`,
     `AI 추천: GenRank.com ${place.models_count}/6곳 · 출처: GenRank.com`,
-    `장소 페이지: ${siteUrl}${siteUrl.endsWith('/') ? '' : '/'}p/${encodeURIComponent(place.id)}/`,
+    `장소 페이지: ${pageUrl}`,
     `지도: ${maps.naver}`,
   ].join('\n');
   const desc2 = [
@@ -297,13 +297,7 @@ export function buildIcs({ place, weekendSat, originName, siteUrl }) {
     `지도: ${maps.naver}`,
     `날씨: Open-Meteo 예보`,
   ].join('\n');
-
-  const lines = [
-    'BEGIN:VCALENDAR',
-    'VERSION:2.0',
-    'PRODID:-//HW Dev//AI는 날씨를 모른다//KO',
-    'CALSCALE:GREGORIAN',
-    'METHOD:PUBLISH',
+  return [
     'BEGIN:VEVENT',
     `UID:check-${uidBase}@ai-weather-check`,
     `DTSTAMP:${dtstamp}`,
@@ -311,7 +305,7 @@ export function buildIcs({ place, weekendSat, originName, siteUrl }) {
     `DTEND:${icsDateUtc(fri, 18, 15)}`,
     `SUMMARY:${icsEscape(`내일 날씨 다시 보기 — ${place.name}`)}`,
     `DESCRIPTION:${icsEscape(desc1)}`,
-    `URL:${siteUrl}${siteUrl.endsWith('/') ? '' : '/'}p/${encodeURIComponent(place.id)}/`,
+    `URL:${pageUrl}`,
     'BEGIN:VALARM',
     'TRIGGER:-PT15M',
     'ACTION:DISPLAY',
@@ -327,7 +321,76 @@ export function buildIcs({ place, weekendSat, originName, siteUrl }) {
     `LOCATION:${icsEscape(`${place.name}, ${place.region}`)}`,
     `GEO:${place.lat};${place.lon}`,
     `DESCRIPTION:${icsEscape(desc2)}`,
-    `URL:${siteUrl}${siteUrl.endsWith('/') ? '' : '/'}p/${encodeURIComponent(place.id)}/`,
+    `URL:${pageUrl}`,
+    'END:VEVENT',
+  ];
+}
+
+/**
+ * Single-place 2-event calendar: Friday evening "check tomorrow's forecast" reminder
+ * and Saturday's departure. Dates follow the selected weekend (or the next Saturday for "오늘").
+ */
+export function buildIcs({ place, weekendSat, originName, siteUrl }) {
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//HW Dev//AI는 날씨를 모른다//KO',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    ...placeEventLines({ place, weekendSat, originName, siteUrl, dtstamp: icsDtstamp() }),
+    'END:VCALENDAR',
+  ];
+  return lines.join('\r\n') + '\r\n';
+}
+
+/**
+ * Hero CTA — one .ics with every passable place for the weekend (each gets the Friday 18:00
+ * reminder + Saturday 09:00 departure events).
+ */
+export function buildMultiIcs({ places, weekendSat, originName, siteUrl }) {
+  const dtstamp = icsDtstamp();
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//HW Dev//AI는 날씨를 모른다//KO',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    `X-WR-CALNAME:${icsEscape(`이번 주말 갈 곳 ${places.length}곳 — AI는 날씨를 모른다`)}`,
+  ];
+  for (const place of places) lines.push(...placeEventLines({ place, weekendSat, originName, siteUrl, dtstamp }));
+  lines.push('END:VCALENDAR');
+  return lines.join('\r\n') + '\r\n';
+}
+
+/** Weekly Friday 18:00 KST reminder to come back and check the weekend forecast again. */
+export function buildFridayReminderIcs({ firstFriday, siteUrl, count = 8 }) {
+  const dtstamp = icsDtstamp();
+  const desc = [
+    '금요일 퇴근길 18:00 — 이번 주말(토·일) AI 6곳 추천 후보 20곳의 날씨가 새 예보로 바뀌었는지 다시 확인하세요.',
+    'GenRank.com 한국어 지수는 매주 일요일 00:00 KST에 새 측정 주로 갱신됩니다.',
+    `사이트: ${siteUrl}`,
+  ].join('\n');
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//HW Dev//AI는 날씨를 모른다//KO',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    `X-WR-CALNAME:${icsEscape('금요일 18:00 주말 날씨 다시 보기 — AI는 날씨를 모른다')}`,
+    'BEGIN:VEVENT',
+    'UID:weekly-friday-reminder@ai-weather-check',
+    `DTSTAMP:${dtstamp}`,
+    `DTSTART:${icsDateUtc(firstFriday, 18, 0)}`,
+    `DTEND:${icsDateUtc(firstFriday, 18, 15)}`,
+    `RRULE:FREQ=WEEKLY;COUNT=${count}`,
+    `SUMMARY:${icsEscape('이번 주말 날씨 다시 보기 — AI는 날씨를 모른다')}`,
+    `DESCRIPTION:${icsEscape(desc)}`,
+    `URL:${siteUrl}`,
+    'BEGIN:VALARM',
+    'TRIGGER:-PT15M',
+    'ACTION:DISPLAY',
+    `DESCRIPTION:${icsEscape('이번 주말 AI 추천 1위 날씨 확인')}`,
+    'END:VALARM',
     'END:VEVENT',
     'END:VCALENDAR',
   ];
@@ -352,6 +415,90 @@ export function fmtScore(score) {
   return Number(score).toFixed(2);
 }
 
+/* ------------------------------------------------------------------ */
+/* Consensus expansion (H5) — every question's top_entities          */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Pool all 16 questions' top_entities (15 per question) and find consensus sets
+ * beyond the 20 board candidates. Pure data — no weather here.
+ */
+export function entityConsensus(snap) {
+  const modelsTotal = snap.models.length;
+  const map = new Map();
+  let rows = 0;
+  for (const q of snap.questions || []) {
+    for (const e of q.top_entities || []) {
+      rows++;
+      let o = map.get(e.slug);
+      if (!o) {
+        o = { slug: e.slug, name: e.name, questions: [], maxModels: 0 };
+        map.set(e.slug, o);
+      }
+      const ok = q.models_ok || modelsTotal;
+      o.questions.push({ slug: q.slug, text: q.text, models_count: e.models_count ?? 0, models_ok: ok });
+      o.maxModels = Math.max(o.maxModels, e.models_count ?? 0);
+    }
+  }
+  const entities = [...map.values()];
+  for (const e of entities) {
+    e.unanimousQs = e.questions.filter((qq) => qq.models_count >= qq.models_ok);
+    e.best = e.questions.slice().sort((a, b) => b.models_count - a.models_count)[0] || null;
+  }
+  const unanimous = entities.filter((e) => e.unanimousQs.length > 0);
+  const broad = entities.filter((e) => e.questions.length >= 4).sort((a, b) => b.questions.length - a.questions.length || a.name.localeCompare(b.name, 'ko'));
+  const perQuestion = (snap.questions || []).map((q) => ({
+    slug: q.slug,
+    text: q.text,
+    count: (q.top_entities || []).filter((e) => (e.models_count ?? 0) >= (q.models_ok || modelsTotal)).length,
+  }));
+  return { modelsTotal, questionCount: (snap.questions || []).length, rows, distinct: entities.length, unanimous, broad, perQuestion };
+}
+
+/**
+ * Unanimous entities joined with the board places that have verified coordinates + weather views.
+ * Entities outside the 26 board places are listed but never given a weather verdict.
+ */
+export function unanimousSummary(snap, views) {
+  const ex = entityConsensus(snap);
+  const placeBySlug = new Map((snap.places || []).map((p) => [p.slug, p]));
+  const unanimousRows = ex.unanimous.map((e) => {
+    const place = placeBySlug.get(e.slug) || null;
+    const v = place ? views.get(place.id) : null;
+    let status = null;
+    if (place && v) {
+      const closed = !!(v.open && v.open.state !== 'open');
+      const pass = !!(v.verdict.dry && !closed);
+      status = { placeId: place.id, ai_rank: place.ai_rank ?? null, pass, closed, verdict: v.verdict, open: v.open };
+    }
+    return { ...e, place, status };
+  });
+  const checked = unanimousRows.filter((r) => r.status);
+  const pass = checked.filter((r) => r.status.pass);
+  return { ...ex, unanimousRows, checked: checked.length, pass: pass.length, rate: checked.length ? Math.round((pass.length / checked.length) * 1000) / 10 : null };
+}
+
+/** Board candidates grouped by how many of the AI services recommended them (6/6, 5/6, …). */
+export function gradeBreakdown(outdoor, views) {
+  const grades = new Map();
+  for (const p of outdoor) {
+    const g = p.models_count;
+    if (!grades.has(g)) grades.set(g, { grade: g, total: 0, pass: 0, passNames: [], names: [] });
+    const row = grades.get(g);
+    row.total++;
+    const v = views.get(p.id);
+    const closed = !!(v && v.open && v.open.state !== 'open');
+    if (v && v.verdict.dry && !closed) {
+      row.pass++;
+      row.passNames.push(p.name);
+    }
+    row.names.push(p.name);
+  }
+  return [...grades.values()]
+    .sort((a, b) => b.grade - a.grade)
+    .map((r) => ({ ...r, rate: r.total ? Math.round((r.pass / r.total) * 1000) / 10 : 0 }));
+}
+
 /**
  * "데이터에서 찾은 발견" — computed from GenRank.com rankings × the weather view.
  * Returned as plain sentences (HTML-escaped), used in the hero (static + live).
@@ -360,8 +507,9 @@ export function fmtScore(score) {
  * @param {Map}   views    place.id → weather view ({ verdict, open, ... })
  * @param {number} modelsTotal  number of AI services (6)
  * @param {string} headword  '이번 주말' | '다음 주말' | '오늘' | 'M월 D일'
+ * @param {object} extra   optional { expansion: unanimousSummary(), grades: gradeBreakdown() }
  */
-export function findingFor(outdoor, views, modelsTotal, headword = '이번 주말') {
+export function findingFor(outdoor, views, modelsTotal, headword = '이번 주말', extra = null) {
   const sorted = outdoor.slice().sort((a, b) => a.ai_rank - b.ai_rank);
   const isClosed = (p) => {
     const v = views.get(p.id);
@@ -399,6 +547,22 @@ export function findingFor(outdoor, views, modelsTotal, headword = '이번 주�
   if (best) sentences.push(`가장 앞선 대안은 ${best.ai_rank}위 ${escapeHtml(best.name)}입니다.`);
   else sentences.push(`후보 ${sorted.length}곳 모두 비·눈 예보이거나 문을 닫았습니다 — 실내 대안을 보세요.`);
   if (closed.length) sentences.push(`문 닫은 축제 ${closed.length}곳(${closed.map((p) => escapeHtml(p.name)).join(' · ')})은 제외했습니다.`);
+
+  if (extra && extra.expansion && extra.expansion.unanimous && extra.expansion.unanimous.length) {
+    const ex = extra.expansion;
+    const g6 = (extra.grades || []).find((g) => g.grade === modelsTotal);
+    const near = (extra.grades || []).filter((g) => g.grade < modelsTotal && g.grade >= Math.max(1, modelsTotal - 2));
+    const nearTotal = near.reduce((s, g) => s + g.total, 0);
+    const nearPass = near.reduce((s, g) => s + g.pass, 0);
+    if (g6 && g6.total && nearTotal) {
+      const nr = Math.round((nearPass / nearTotal) * 1000) / 10;
+      sentences.push(`보드 ${sorted.length}곳을 추천 수로 나누면 ${modelsTotal}/${modelsTotal} 만장일치 ${g6.total}곳의 적중률은 ${g6.rate}%(${g6.pass}곳)로, ${modelsTotal - 2}~${modelsTotal - 1}/${modelsTotal} ${nearTotal}곳(${nr}%·${nearPass}곳)보다 낮았습니다.`);
+    }
+    if (ex.checked) {
+      const passText = ex.pass === 0 ? `모두 ${headword} 갈 수 없습니다(적중률 0%)` : `${ex.pass}곳만 ${headword} 갈 수 있습니다(적중률 ${ex.rate}%)`;
+      sentences.push(`질문 ${ex.questionCount}개 응답 상위 개체 ${ex.rows}개(중복 제거 ${ex.distinct}곳)로 넓히면 AI ${modelsTotal}곳이 한 질문에서 만장일치로 부른 ${ex.unanimous.length}곳 중 날씨·개장일을 확인한 ${ex.checked}곳은 ${passText}.`);
+    }
+  }
 
   return sentences.join(' ');
 }

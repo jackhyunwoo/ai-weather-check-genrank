@@ -11,6 +11,14 @@ import {
   shortDateKo,
 } from './core.js';
 
+/* Theme → GenRank category, used when a place has no category_ranks entry of its own (e.g. 강릉, 북촌 한옥마을). */
+const THEME_CAT = {
+  attraction: { key: 'places-travel-attractions', name: '관광 명소' },
+  mountain: { key: 'places-travel-mountains', name: '산 및 등산로' },
+  festival: { key: 'events-cultural', name: '문화 이벤트' },
+  indoor: { key: 'places-travel-attractions', name: '관광 명소' },
+};
+
 /* Hand-drawn style line pictograms (no emoji) */
 export function wxIcon(kind) {
   const p = {
@@ -97,6 +105,7 @@ export function cardHtml(place, ctx) {
     : `<div class="wx-loading"><span>예보 불러오는 중…</span></div>`;
 
   const cat = place.category_ranks && place.category_ranks[0];
+  const q = (place.by_question || [])[0];
   let catLine = '';
   if (cat) {
     let delta = '';
@@ -107,9 +116,14 @@ export function cardHtml(place, ctx) {
           ? ` · 전주 대비 ▲${cat.previous_rank - cat.rank}`
           : ` · 전주 대비 ▼${cat.rank - cat.previous_rank}`;
     }
-    const q = (place.by_question || [])[0];
-    catLine = `<p class="card-cat">GenRank <a href="${genrankCategoryUrl(cat.category_key)}" target="_blank" rel="noopener">‘${escapeHtml(cat.category_name)}’ 카테고리 원문 ↗</a> <b>${cat.rank}위</b> · 점수 ${cat.score}${delta}${q ? ` · <a href="${genrankQuestionUrl(q.slug)}" target="_blank" rel="noopener">질문 “${escapeHtml(q.text)}” 원문 ↗</a>` : ''}</p>`;
+    catLine = `<p class="card-cat"><a href="${genrankCategoryUrl(cat.category_key)}" target="_blank" rel="noopener">GenRank.com ‘${escapeHtml(cat.category_name)}’ 카테고리 ${cat.rank}위 원문 ↗</a> · 점수 ${cat.score}${delta}${q ? ` · <a href="${genrankQuestionUrl(q.slug)}" target="_blank" rel="noopener">GenRank.com 질문 “${escapeHtml(q.text)}” 원문 ↗</a>` : ''}</p>`;
   }
+  const consensusSrc = [
+    q ? `<a href="${genrankQuestionUrl(q.slug)}" target="_blank" rel="noopener">GenRank.com 질문 ${place.questions_count}개 원문 ↗</a>` : '',
+    cat || THEME_CAT[place.theme]
+      ? `<a href="${genrankCategoryUrl(cat ? cat.category_key : THEME_CAT[place.theme].key)}" target="_blank" rel="noopener">GenRank.com ‘${escapeHtml(cat ? cat.category_name : THEME_CAT[place.theme].name)}’ 카테고리 원문 ↗</a>`
+      : '',
+  ].filter(Boolean).join('');
 
   return `
 <article class="card${wx ? ` tone-${wx.verdict.tone}` : ''}" data-id="${escapeHtml(place.id)}" data-theme="${escapeHtml(place.theme)}" data-ai-rank="${rank || ''}">
@@ -125,17 +139,22 @@ export function cardHtml(place, ctx) {
       ${consensusDots(place.models_count, models.length)}
       <span class="consensus-text">AI ${models.length}곳 중 <b>${place.models_count}곳</b> 추천</span>
       <span class="consensus-sub">질문 ${place.questions_count}개 · 평균 언급 ${place.avg_rank}위</span>
+      ${consensusSrc ? `<span class="consensus-src">${consensusSrc}</span>` : ''}
     </div>
     <div class="model-tags">${modelTags(place, models)}</div>
+    <div class="card-cta" role="group" aria-label="결과에서 바로 할 일">
+      <button type="button" class="btn-ics btn-primary" data-ics="${escapeHtml(place.id)}">토요일 9시 출발로 캘린더에 넣기 (.ics)</button>
+      <a class="btn-ics btn-ghost" href="${maps.directions}" target="_blank" rel="noopener">지도에서 길찾기 <span class="arr">↗</span></a>
+      <button type="button" class="btn-ics btn-ghost" data-share="${escapeHtml(place.id)}">친구에게 공유(링크 복사)</button>
+    </div>
     <div class="card-actions">
-      <a class="lnk lnk-genrank" href="${genrankEntityUrl(place.slug)}" target="_blank" rel="noopener">GenRank에서 보기 <span class="arr">↗</span></a>
+      <a class="lnk lnk-genrank" href="${genrankEntityUrl(place.slug)}" target="_blank" rel="noopener">GenRank.com에서 보기 <span class="arr">↗</span></a>
       <span class="maps">
         <span class="maps-lab">지도</span>
         <a href="${maps.naver}" target="_blank" rel="noopener">네이버</a>
         <a href="${maps.kakao}" target="_blank" rel="noopener">카카오</a>
         <a href="${maps.google}" target="_blank" rel="noopener">Google</a>
       </span>
-      <button type="button" class="btn-ics" data-ics="${escapeHtml(place.id)}">캘린더에 담기 (.ics)</button>
       <a class="lnk lnk-more" href="${base}p/${encodeURIComponent(place.id)}/">자세히 →</a>
     </div>
     ${catLine}

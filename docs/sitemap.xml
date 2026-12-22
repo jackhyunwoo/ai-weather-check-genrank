@@ -58,4 +58,8 @@
   <url><loc>https://jackhyunwoo.github.io/ai-weather-check-genrank/r/gyeongbuk/</loc><lastmod>2026-12-22</lastmod><priority>0.6</priority></url>
   <url><loc>https://jackhyunwoo.github.io/ai-weather-check-genrank/r/gyeongnam/</loc><lastmod>2026-12-22</lastmod><priority>0.6</priority></url>
   <url><loc>https://jackhyunwoo.github.io/ai-weather-check-genrank/r/jeju/</loc><lastmod>2026-12-22</lastmod><priority>0.6</priority></url>
+  <url><loc>https://jackhyunwoo.github.io/ai-weather-check-genrank/mobile/</loc><lastmod>2026-12-22</lastmod><priority>0.6</priority></url>
+  <url><loc>https://jackhyunwoo.github.io/ai-weather-check-genrank/state/empty/</loc><lastmod>2026-12-22</lastmod><priority>0.4</priority></url>
+  <url><loc>https://jackhyunwoo.github.io/ai-weather-check-genrank/state/loading/</loc><lastmod>2026-12-22</lastmod><priority>0.4</priority></url>
+  <url><loc>https://jackhyunwoo.github.io/ai-weather-check-genrank/state/error/</loc><lastmod>2026-12-22</lastmod><priority>0.4</priority></url>
 </urlset>

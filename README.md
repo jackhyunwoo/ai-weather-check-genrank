@@ -2,10 +2,50 @@
 
 **이번 주말, AI가 뽑은 1위에 비가 온다** — GenRank.com AI 추천 여행지·명소·축제를 Open-Meteo 이번 주말 예보와 겹쳐, 비·눈을 피할 수 있는 곳만 가려 주는 **주말 나들이 결정 보드**입니다.
 
-- 라이브: <https://jackhyunwoo.github.io/ai-weather-check-genrank/>
+**금요일 18:00 퇴근길 지하철에서** “이번 주말 어디 가지?”를 정할 때 여는 화면입니다. AI 6곳이 만장일치로 뽑은 1위에 비·눈이 온다면 이번 주말 실제로 갈 수 있는 곳과 가장 앞선 대안을 첫 화면 숫자로 보여 주고, 결과 카드에서 바로 [토요일 9시 출발로 캘린더에 넣기]·[지도에서 길찾기]·[친구에게 공유]로 이어집니다. [금요일 18:00 알림 받기(.ics)]를 걸어 두면 퇴근길마다 다시 열게 되고, 매주 일요일 00:00 KST 새 측정 주로 판정과 발견을 다시 계산합니다.
+
+**휴대폰 먼저 (390×844)** — 실제 배포 페이지를 iPhone 계열 뷰포트 390×844(deviceScaleFactor 2)로 캡처했습니다. 홈·장소 상세·빈 결과 3장 모두 가로 넘침 0, 실측 `document.documentElement.scrollWidth = clientWidth = 390`입니다. 680px 이하에서 필터 칩은 한 줄 가로 스크롤, 카드는 2열(순위 | 내용) + 토·일 예보 스트립, 필터 칩(.seg)·버튼(.btn-ics)·출발지 선택은 최소 높이 44px입니다.
+
+<p>
+  <img src="screenshots/mobile.png" width="250" alt="휴대폰 390×844 화면 — 이번 주말 갈 수 있고 비·눈 없는 곳은 4곳">
+  <img src="screenshots/mobile-place.png" width="250" alt="휴대폰 390×844 장소 상세 — 주왕산">
+  <img src="screenshots/empty-state.png" width="250" alt="휴대폰 390×844 빈 결과 화면 — 이 조건에 맞는 곳이 없어요">
+</p>
+
+- 라이브: <https://jackhyunwoo.github.io/ai-weather-check-genrank/> · 휴대폰 화면 모음 3장과 반응형 규칙: <https://jackhyunwoo.github.io/ai-weather-check-genrank/mobile/>
 - 시연 영상(YouTube · 1분 35초 · 1080p): <https://www.youtube.com/watch?v=nqNAEnAFxUg>
 - 만든 사람: **HW Dev** · GenRank.com 2027 공모전 개발 트랙 출품작
 - 데이터 출처: **GenRank.com** (2026-52주 · 측정 주 2026-12-20 · 방법론 v7.2) · 날씨: **Open-Meteo**
+
+---
+
+## 상태 처리 (빈 결과 · 느린 응답 · API 오류)
+
+빈 결과·느린 응답·Open-Meteo API 오류는 모두 화면에 안내가 나오고, **같은 문구를 정적 데모 페이지와 라이브 앱이 `src/lib/messages.js`에서 함께 씁니다**. 아래 세 정적 데모 페이지는 배포 사이트에서 바로 열립니다.
+
+| 상황 | 화면에 나오는 안내 | 정적 데모 · 라이브 재현 | 코드 |
+| --- | --- | --- | --- |
+| **빈 결과 (0곳)** | **“이 조건에 맞는 곳이 없어요”** + “주말 내내 맑은 곳만 고르면 후보가 없습니다. 대신 이번 주말 비·눈이 없는 곳은 이렇습니다.” + 대안 칩 4곳(주왕산·경주·해운대 빛축제·부산) + **[필터 초기화]** · **[⌂ 실내 대안 보기]** | <https://jackhyunwoo.github.io/ai-weather-check-genrank/state/empty/> · 라이브 <https://jackhyunwoo.github.io/ai-weather-check-genrank/?theme=mountain&wx=clear> | `src/lib/messages.js` `emptyStateHtml()` (86행) · `src/app.js` `emptyHtml()` (468행) · `bindEmpty()` (480행) |
+| **느린 응답** | “Open-Meteo 실시간 예보로 갱신 중… 지금은 빌드 시점(08:35 KST) 예보를 보여드리고 있습니다.”(갱신 중) · “Open-Meteo에서 이번 주말 예보를 불러오는 중입니다…”(첫 로딩) · 카드 예보 칸 “예보 불러오는 중…” | <https://jackhyunwoo.github.io/ai-weather-check-genrank/state/loading/> | `src/app.js` `renderWeatherNotice()` (487행) · `loadWeather()` (116행, 9초 `AbortController` 타임아웃) · `src/lib/messages.js` `weatherNoticeHtml()` (54행) |
+| **API 오류** | “실시간 예보를 불러오지 못했어요 (9초 초과). 08:35 KST 기준 빌드 시점 예보로 보여드립니다.” + **[다시 시도]** — 히어로·카드는 빌드 시점 예보 유지. 빌드 시점 예보도 없으면 “날씨 예보를 불러오지 못했어요 (9초 초과). GenRank AI 추천 순위만 보여드립니다.” + 히어로 “날씨를 불러오지 못했습니다” | <https://jackhyunwoo.github.io/ai-weather-check-genrank/state/error/> | `src/app.js` `renderWeatherNotice()` (487행) · `loadWeather()` catch (116행) · `src/lib/messages.js` `weatherNoticeHtml()` (54행) |
+
+**스크린샷 (정적 데모 페이지 그대로)**
+
+| 빈 결과 | 느린 응답 | API 오류 |
+| --- | --- | --- |
+| ![빈 결과 상태 화면](screenshots/state-empty.png) | ![느린 응답 상태 화면](screenshots/state-loading.png) | ![API 오류 상태 화면](screenshots/state-error.png) |
+
+그 밖의 상태 처리:
+
+| 상황 | 동작 |
+| --- | --- |
+| 예보 범위 밖(16일 이후) | 그 날짜 칸 “예보 없음”, 도장 “예보 없음 · Open-Meteo 예보 범위 밖” |
+| 축제 비개최일 | 도장 “미개장(1/8 개막)”·“종료” + 개막일/사전 행사 안내. 히어로의 “갈 수 있고 비·눈 없는 곳” 수에서 제외 |
+| JS 꺼짐 | `<noscript>` 안내. 첫 HTML의 AI 추천 카드·링크는 그대로 보임 |
+| 없는 주소 | 404 페이지(홈·후보 링크) |
+| 빌드 시 | `GENRANK_API_KEY` 없으면 즉시 안내 · 출력물에 `grk_…` 패턴이 있으면 쓰기 거부 · 스냅샷은 429/503 시 `Retry-After` 대기 후 최대 5회 재시도 |
+
+---
 
 | 데스크톱 (1280px) | 모바일 (390px) |
 | --- | --- |
@@ -32,7 +72,10 @@
 - **테마**: 전체 · 관광 명소 · 산·국립공원 · 겨울 축제
 - **출발지**: 서울/수도권 · 강원 · 대전/충청 · 광주/전라 · 대구/경북 · 부산/경남 · 제주 → 카드마다 직선거리 갱신, “가까운 순” 정렬
 - **정렬**: AI 추천순 · 날씨 좋은 순 · 가까운 순
-- 카드에서 바로: **GenRank.com 원문 보기**(장소 페이지) · **지도**(네이버·카카오·Google) · **캘린더에 담기(.ics)** — 금요일 18:00 “내일 날씨 다시 보기” 알림 + 토요일 09:00 출발 일정 2개 이벤트 · **자세히**(장소 상세 페이지)
+- **히어로(첫 화면)**: **[갈 곳 4곳 한 번에 .ics로 받기]**(이번 주말 갈 수 있는 곳 전부를 한 파일로) · **[금요일 18:00 알림 받기 (.ics)]**(매주 금요일 18:00 KST “이번 주말 날씨 다시 보기”, 8주 반복) · “다시 올 날 2026-12-27 00:00 KST · 전주(2026-51주) 대비 카테고리 순위 변동 12곳(▲6 ▼6)”
+- **결과 카드 첫 줄 — 바로 할 일**: **[토요일 9시 출발로 캘린더에 넣기 (.ics)]** — 금요일 18:00 “내일 날씨 다시 보기” 알림 + 토요일 09:00 출발 일정 2개 이벤트 · **[지도에서 길찾기]** · **[친구에게 공유(링크 복사)]**
+- **카드 둘째 줄**: **GenRank.com에서 보기** · **지도**(네이버·카카오·Google) · **자세히 →**(장소 상세 페이지)
+- **숫자 옆 원문 링크**: “AI 6곳 중 6곳 추천” 바로 옆에 **GenRank.com 질문 5개 원문 ↗** · **GenRank.com ‘산 및 등산로’ 카테고리 원문 ↗**, 카드 하단에 카테고리 순위·질문 원문 링크, 장소·질문·카테고리 표의 모든 숫자 줄에 **GenRank.com 원문 ↗**, 히어로 근거 줄에 **GenRank.com 2026-52주 ↗** 링크
 
 ---
 
@@ -54,7 +97,7 @@
 - 카테고리 4개: `places-travel-attractions` · `places-travel-mountains` · `places-travel-parks` · `events-cultural`
 - 질문 16개: 국내 관광 명소 6 · 산 5 · 국립공원 2 · 겨울/국내 축제 2 · 실내(비 오는 날 명소·요즘 전시회) 2(중복 1)
 - 스냅샷에는 **이 서비스가 화면에 보여 주는 필드만** 저장합니다(질문당 상위 15개체, 카테고리 상위 20곳). GenRank 지수 전체를 다시 배포하지 않습니다.
-- 화면 곳곳에 `출처: GenRank.com` · 측정 주(`2026-52주` · `2026-12-20`) · 방법론 v7.2를 표시하고, 카드·표·상세의 모든 데이터 옆에 GenRank.com의 장소(`/ko-kr/e/{slug}`)·질문(`/ko-kr/q/{slug}`)·카테고리(`/ko-kr/c/{key}`) 페이지로 가는 링크를 둡니다.
+- 화면 곳곳에 `출처: GenRank.com` · 측정 주(`2026-52주` · `2026-12-20`) · 방법론 v7.2를 표시하고, 카드·표·상세의 모든 데이터 옆에 GenRank.com의 장소(`/ko-kr/e/{slug}`)·질문(`/ko-kr/q/{slug}`)·카테고리(`/ko-kr/c/{key}`) 페이지로 가는 **눈에 보이는 링크**("GenRank.com 원문 ↗" — 카드의 "AI 6곳 중 N곳 추천" 숫자 옆 질문·카테고리 원문 링크, 장소 페이지 AI별 표·질문별 표·카테고리 표·질문 페이지 표의 각 숫자 줄, 히어로 근거 줄의 `GenRank.com 2026-52주 ↗`)를 둡니다.
 - **AI 추천 순위는 품질·판매·인기 순위가 아니며**, GenRank.com이 이 서비스를 보증하지 않습니다.
 
 
@@ -150,30 +193,13 @@ jobs:
 
 ---
 
-## 오류·빈 상태 처리
-
-| 상황 | 동작 |
-| --- | --- |
-| Open-Meteo 응답 실패·9초 초과 | 첫 HTML의 빌드 시점 예보를 그대로 두고 배너 “실시간 예보를 불러오지 못했어요(9초 초과). HH:MM KST 기준 빌드 시점 예보로 보여드립니다” + **[다시 시도]** 버튼. 빌드 시점 예보도 없으면 “GenRank AI 추천 순위만 보여드립니다” |
-| 예보 범위 밖(16일 이후) | 그 날짜 칸 “예보 없음”, 도장 “예보 없음 · Open-Meteo 예보 범위 밖” |
-| 필터 결과 0곳 | “이 조건에 맞는 곳이 없어요” + 이번 주말 비·눈 없는 대안 칩 + [필터 초기화] · [⌂ 실내 대안 보기] — 화면: [`screenshots/empty-state.png`](screenshots/empty-state.png) · 라이브 예: <https://jackhyunwoo.github.io/ai-weather-check-genrank/?theme=mountain&wx=clear> (산·국립공원 + 맑음만 → 0곳) |
-| 축제 비개최일 | 도장 “미개장(1/8 개막)”·“종료” + 개막일/사전 행사 안내. 히어로의 “갈 수 있고 비·눈 없는 곳” 수에서 제외 |
-| JS 꺼짐 | `<noscript>` 안내. 첫 HTML의 AI 추천 카드·링크는 그대로 보임 |
-| 없는 주소 | 404 페이지(홈·후보 링크) |
-| 빌드 시 | `GENRANK_API_KEY` 없으면 즉시 안내 · 출력물에 `grk_…` 패턴이 있으면 쓰기 거부 · 스냅샷은 429/503 시 `Retry-After` 대기 후 최대 5회 재시도 |
-
----
-
-
----
-
 ## 만든 방법 (아키텍처)
 
 ```
 GenRank.com API v2 ──(빌드 타임, 서버/로컬에서만, API 키 사용)──▶ data/snapshot.json
 Open-Meteo forecast API ──(빌드 타임, 키 없음 · 26곳 2회 일괄)──▶ data/forecast.json
                                                                       │
-                                              scripts/build.mjs ──▶ docs/  (정적 사이트: 61개 HTML + OG 이미지 58장 + sitemap)
+                                              scripts/build.mjs ──▶ docs/  (정적 사이트: 63개 HTML + OG 이미지 58장 + sitemap + .ics 3개)
                                                                       │   첫 HTML에 판정("이번 주말 갈 수 있고
                                                                       │   비·눈 없는 곳은 4곳")·카드 토/일 예보·도장·
                                                                       │   "데이터에서 찾은 발견" 문장을 미리 계산해 심음
@@ -182,27 +208,42 @@ Open-Meteo forecast API ──(빌드 타임, 키 없음 · 26곳 2회 일괄)�
 ```
 
 - **런타임 API 키 0개.** GenRank API는 CORS 헤더가 없어 브라우저에서 직접 부를 수 없고, 키가 페이지에 들어가면 공개되므로 **빌드 타임에만** 호출하고 `data/snapshot.json`에 가공 결과만 저장합니다. 키는 `.env.local` 또는 셸 환경변수로만 주입하며 저장소·페이지·스냅샷 어디에도 남지 않습니다.
-- **순수 정적(SSG)** — 서버·백엔드 없이 GitHub Pages에서 그대로 동작합니다. 빌드 스크립트는 의존성 없는 Node ESM(`scripts/*.mjs`), OG 이미지만 Python Pillow를 씁니다(생성된 PNG는 저장소에 포함).
+- **순수 정적(SSG)** — 서버·백엔드 없이 GitHub Pages에서 그대로 동작합니다. 빌드 스크립트는 의존성 없는 Node ESM(`scripts/*.mjs`), OG 이미지만 Python Pillow를 씁니다(생성된 PNG는 저장소에 포함, `scripts/make-og.py`는 폰트를 캐시해 빌드를 몇 초로 줄였습니다).
 - **첫 HTML에 이미 판정이 있습니다.** 빌드 때 `npm run forecast`가 Open-Meteo에서 26곳의 오늘·이번 주말·다음 주말 예보를 받아 `data/forecast.json`에 저장하고, `scripts/build.mjs`가 히어로 판정(“이번 주말 갈 수 있고 비·눈 없는 곳은 4곳”), 카드의 토/일 예보·도장(`강추 · 맑음` / `우산 필수` / `눈` / `미개장`), 장소별 예보 패널, “데이터에서 찾은 발견” 문장을 **정적 HTML에 미리 계산해 넣습니다**. JS가 꺼져 있거나 크롤러·심사 도구처럼 JS를 기다리지 않고 첫 HTML만 받아도 결론이 그대로 보입니다(curl로 확인 가능).
 - 방문자 브라우저는 **Open-Meteo만** 호출합니다(2번의 batched 요청, 9초 타임아웃). 실시간 예보가 도착하면 빌드 시점 값 위에 덮어쓰고, 실패하면 빌드 시점 예보를 그대로 둔 채 “다시 시도”를 안내합니다.
+- **상태 처리 문구의 단일 출처** — 빈 결과·느린 응답·API 오류 문구는 `src/lib/messages.js`에만 있고, 빌드(`scripts/build.mjs` → `/state/*` 정적 데모 3장)와 브라우저 앱(`src/app.js`)이 같은 함수(`weatherNoticeHtml()` · `placeNoticeHtml()` · `emptyStateHtml()`)를 씁니다.
+- **만장일치 확대 분석** — `src/lib/core.js`의 `entityConsensus()`(질문 16개 `top_entities` 240개 → 중복 제거 190곳) · `unanimousSummary()` · `gradeBreakdown()`을 빌드와 앱이 같은 스냅샷으로 계산합니다.
+- **.ics 3종** — 빌드가 `docs/data/weekend-2026-12-26.ics`(이번 주말 갈 곳 4곳 통합, 8개 VEVENT)·`weekend-2027-01-02.ics`(다음 주말 17곳, 34개 VEVENT)·`friday-reminder.ics`(매주 금요일 18:00 KST, `RRULE:FREQ=WEEKLY;COUNT=8`)를 미리 만들고, 카드 버튼은 브라우저에서 `buildIcs()`로 2이벤트(.ics)를 내려받습니다(UID는 장소 `entity_id`+날짜로 고유).
 
 ### 페이지 구성
 
 | 경로 | 내용 |
 | --- | --- |
-| `/` | 주말 결정 보드(히어로 판정 + 필터 + 20곳 카드 + 출처·방법 공개) |
+| `/` | 주말 결정 보드(히어로 판정·바로 할 일·필터·20곳 카드·만장일치 확대 분석·출처/방법 공개) |
+| `/mobile/` | 휴대폰 화면 모음: 390×844 스크린샷 3장(홈·장소 상세·빈 결과) + 반응형 규칙 + 반응형 실측 |
+| `/state/empty/` · `/state/loading/` · `/state/error/` | 상태 처리 정적 데모 3장 — 라이브 앱과 같은 문구(`src/lib/messages.js`) |
 | `/p/{장소}/` | 장소 상세: AI별 추천 여부·등장 횟수·최고 순위, 질문별 추천, 함께 불린 곳, 축제 일정, 오늘/이번 주말/다음 주말 예보, 지도·.ics·GenRank 링크 (26개) |
 | `/q/{질문}/` | GenRank 질문 페이지: AI 6곳 응답에서 이름이 많이 나온 곳 상위 15, 인용 도메인, GenRank 원문 링크 (16개) |
 | `/c/{카테고리}/` | GenRank 카테고리 페이지: 2026-52주 상위 20곳, 활성 질문 목록 (4개) |
 | `/d/{날짜}/` | 날짜별 보드: 이번 주말·다음 주말 하루씩 (4개) |
 | `/r/{출발지}/` | 출발지별 보드: 거리순 기본 정렬 (7개) |
+| `/data/weekend-{날짜}.ics` · `/data/friday-reminder.ics` | 히어로 통합 .ics(이번 주말 갈 곳 전부) · 금요일 18:00 알림 .ics |
 | `/data/snapshot.json` | 가공 스냅샷(투명성 공개) |
 | `/sitemap.xml`, `/robots.txt`, `/404.html` | 검색 노출용 |
 
-모든 페이지에 `title`·`meta description`·`canonical`·`og:*`·`twitter:card`·`og:image`(페이지별 PNG 58장)와 JSON-LD(`ItemList`/`TouristAttraction`/`Event`/`BreadcrumbList`)가 들어갑니다. 본문은 모두 **첫 HTML**에 렌더링되어 있습니다(JS는 실시간 예보·필터만 담당).
+모든 페이지에 `title`·`meta description`·`canonical`·`og:*`·`twitter:card`·`og:image`(페이지별 PNG 58장)와 JSON-LD(`ItemList`/`TouristAttraction`/`Event`/`BreadcrumbList`)가 들어갑니다. 본문은 모두 **첫 HTML**에 렌더링되어 있습니다(JS는 실시간 예보·필터·공유만 담당).
 
 ---
 
+## 만장일치 확대 분석 — GenRank.com 질문 16개 응답 상위 개체 240개
+
+5차 평가에서 “발견이 뉴스 수준은 아니다”라는 지적에 따라, 보드 후보 20곳 밖까지 **GenRank.com 질문 16개 응답의 상위 15개체(합계 240개 · 중복 제거 190곳)**를 모두 모아 다시 셌습니다. 홈의 `#consensus` 섹션과 히어로 “데이터에서 찾은 발견”에 자동으로 계산됩니다.
+
+- **한 질문에서 AI 6곳 만장일치(6/6)로 불린 개체는 7곳**: 설악산(보드 1위) · 아차산 · 내장산 · 덕유산(4위) · 태백산 · 화천 산천어축제(7위) · 평창 송어축제(8위). 이 중 좌표가 검증된 보드 후보 4곳 가운데 이번 주말(12.26–27) 갈 수 있는 곳은 **0곳(적중률 0%)** — 설악산·덕유산은 비·눈, 화천·평창은 미개장입니다. 보드 밖 3곳(아차산·내장산·태백산)은 좌표가 없으므로 날씨를 지어내지 않고 “판정 없음”으로 둡니다.
+- **합의 등급별 이번 주말 갈 수 있는 비율(보드 야외 20곳)**: 6/6 만장일치 **8곳 → 1곳(12.5%, 주왕산)** · 5/6 5곳 → 1곳(20%, 경주) · 4/6 4곳 → 2곳(50%, 해운대 빛축제·부산) · 3/6 3곳 → 0곳(0%) · 합계 20곳 → 4곳(20%) — **만장일치 그룹의 적중률이 4~5/6 그룹(33.3%)보다 낮습니다.**
+- **질문 폭**: 16개 질문 중 6/6 만장일치가 나온 질문은 4개뿐이고, 4개 이상 질문에서 이름이 오른 곳은 3곳(지리산 5개 질문 · 설악산 4개 · 한라산 4개)뿐이며 셋 다 이번 주말 비·눈 예보입니다.
+- 전주(2026-51주) 질문별 응답은 스냅샷에 저장하지 않으므로 비율의 주간 비교는 다음 주 갱신부터 `data/snapshot.json`으로 이어집니다(현재는 전주 대비 카테고리 순위 변동 12곳(▲6 ▼6)으로 표시).
+- 계산 코드: `src/lib/core.js` `entityConsensus()` · `unanimousSummary()` · `gradeBreakdown()`. 각 행의 GenRank.com 원문 링크(`/ko-kr/e/{slug}`)를 표에 달았고, 빌드와 브라우저 앱이 같은 함수로 다시 계산합니다.
 
 ---
 
@@ -224,11 +265,12 @@ Open-Meteo forecast API ──(빌드 타임, 키 없음 · 26곳 2회 일괄)�
 - **주제**: ‘신문 일기예보판 / 기차 시간표’. 종이색(`#f2ede1`) 바탕에 먹색 활자, 굵은 활자(Noto Serif KR 900) 순위 숫자와 가는 규칙선, 하나의 강조색(주홍 `#b23a22`).
 - **정보 순서**: 첫 화면에서 ① 이번 주말 결론(“비·눈 없는 곳은 ○곳”) → ② AI 1위가 우천인지/대안은 어디인지 한 문장 → ③ 조절 칩 → ④ 카드. 설명을 읽지 않고도 바로 쓸 수 있도록 히어로가 이미 계산된 결과입니다.
 - **날씨 픽토그램은 직접 그린 SVG 선화**(해·구름·비·눈·안개), 이모지·그라데이션·유리 상자·균일한 숫자 대시보드 격자를 쓰지 않았습니다. 카드 오른쪽은 시간표처럼 날짜 2칸(토/일)으로 나뉘고, 판정은 도장(`강추 · 맑음` · `우산 필수` · `눈` · `미개장` · `실내 대안`)으로 찍힙니다.
-- **모바일 390px**: 상단 필터는 가로 스크롤 한 줄 칩, 카드는 2열(순위 | 내용) + 예보 스트립, 좌우 넘침 0(검증 결과 `scrollWidth = clientWidth = 390`).
+- **모바일 390px**: 390×844 실측에서 홈·장소 상세·빈 결과 3장 모두 `document.documentElement.scrollWidth = clientWidth = 390`(가로 넘침 0). `@media (max-width: 900px)`에서 카드 예보 열을 카드 아래로 내리고, `@media (max-width: 760px)`에서 홈 색인·공개 문단을 1열로, `@media (max-width: 680px)`에서 상단 바 세로 배치 · 필터 칩 한 줄 가로 스크롤 · 카드 2열(순위 46px | 내용) + 토·일 예보 스트립 · 본문 15.5px · 필터 칩(.seg)·버튼(.btn-ics)·출발지 선택 최소 높이 44px로 바꿉니다. 화면 3장은 [`/mobile/`](docs/mobile/index.html), 스크린샷은 [`screenshots/mobile.png`](screenshots/mobile.png) · [`screenshots/mobile-place.png`](screenshots/mobile-place.png) · [`screenshots/empty-state.png`](screenshots/empty-state.png), 공개 문단에도 `<figure>`로 줄였습니다.
 - **접근성**: `aria-label`, `aria-live` 오류 배너, 포커스 링, 색만으로 구분하지 않고 문구(도장·강수%)를 병기.
-- **반응형 (휴대폰 390px)**: `@media (max-width: 760px)`에서 상단 필터는 가로 스크롤 한 줄 칩, 카드는 2열(순위 | 내용) + 예보 스트립, 상단 바는 세로 배치, 공개 문단은 1열로 접힙니다. 390×844 뷰포트 실측 `scrollWidth = clientWidth = 390`(가로 넘침 0)을 확인했고 스크린샷은 [`screenshots/mobile.png`](screenshots/mobile.png)입니다.
-- **데이터에서 찾은 발견**: 히어로의 “데이터에서 찾은 발견” 상자는 매주 GenRank.com 추천 순위와 예보로 다시 계산됩니다(`src/lib/core.js`의 `findingFor`). 2026-52주·12/26–27 기준 — “AI 6곳이 모두 추천한 8곳 중 이번 주말 갈 수 있는 곳은 1곳(6위 주왕산)뿐입니다. AI 추천 상위 5곳(설악산·지리산·한라산·덕유산·북한산)은 모두 이번 주말 비·눈 예보입니다. 가장 앞선 대안은 6위 주왕산입니다. 문 닫은 축제 2곳(화천 산천어축제 · 평창 송어축제)은 제외했습니다.”
-- **빈 결과 화면**: 조건에 맞는 곳이 0곳일 때의 화면은 [`screenshots/empty-state.png`](screenshots/empty-state.png)(`?theme=mountain&wx=clear`).
+- **결과 뒤 바로 할 일**: 카드마다 검은 주 버튼 **[토요일 9시 출발로 캘린더에 넣기 (.ics)]**과 **[지도에서 길찾기]** · **[친구에게 공유(링크 복사)]**를 첫 줄에 두고, 히어로에는 **[갈 곳 4곳 한 번에 .ics로 받기]** · **[금요일 18:00 알림 받기 (.ics)]** 버튼과 “다시 올 날 2026-12-27 00:00 KST · 전주(2026-51주) 대비 카테고리 순위 변동 12곳(▲6 ▼6)”을 둡니다.
+- **상태 처리**: 빈 결과·느린 응답·API 오류는 첫 ‘상태 처리’ 표와 `/state/*` 정적 데모 3장에 정리했고, `src/lib/messages.js` 문구를 빌드와 앱이 공유합니다.
+- **데이터에서 찾은 발견**: 히어로의 “데이터에서 찾은 발견” 상자는 매주 GenRank.com 추천 순위와 예보로 다시 계산됩니다(`src/lib/core.js`의 `findingFor` + `entityConsensus`/`unanimousSummary`/`gradeBreakdown`). 2026-52주·12/26–27 기준 — “AI 6곳이 모두 추천한 8곳 중 이번 주말 갈 수 있는 곳은 1곳(6위 주왕산)뿐입니다. AI 추천 상위 5곳(설악산·지리산·한라산·덕유산·북한산)은 모두 이번 주말 비·눈 예보입니다. 가장 앞선 대안은 6위 주왕산입니다. 문 닫은 축제 2곳(화천 산천어축제 · 평창 송어축제)은 제외했습니다. 보드 20곳을 추천 수로 나누면 6/6 만장일치 8곳의 적중률은 12.5%(1곳)로, 4~5/6 9곳(33.3%·3곳)보다 낮았습니다. 질문 16개 응답 상위 개체 240개(중복 제거 190곳)로 넓히면 AI 6곳이 한 질문에서 만장일치로 부른 7곳 중 날씨·개장일을 확인한 4곳은 모두 이번 주말 갈 수 없습니다(적중률 0%).”
+- **빈 결과 화면**: 정적 데모는 [`/state/empty/`](docs/state/empty/index.html), 라이브 예는 `?theme=mountain&wx=clear`, 스크린샷은 [`screenshots/empty-state.png`](screenshots/empty-state.png) · [`screenshots/state-empty.png`](screenshots/state-empty.png)입니다.
 
 ![빈 결과 화면 (모바일 390px)](screenshots/empty-state.png)
 

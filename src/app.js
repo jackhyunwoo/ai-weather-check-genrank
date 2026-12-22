@@ -21,8 +21,12 @@ import {
   mapLinks,
   weekLabel,
   findingFor,
+  unanimousSummary,
+  gradeBreakdown,
+  GR_WEB,
 } from './lib/core.js';
 import { cardHtml, wxBlockHtml } from './lib/card.js';
+import { STATE_MSG, weatherNoticeHtml, placeNoticeHtml, emptyStateHtml } from './lib/messages.js';
 
 // Build-time Open-Meteo snapshot rendered into the first HTML (see scripts/fetch-forecast.mjs).
 const staticEl = document.getElementById('forecast-data');
@@ -283,7 +287,8 @@ function init(snap) {
     const a = parseDateStr(dates[0]);
     const b = parseDateStr(dates[1]);
     const head = state.mode === 'next' ? '다음 주말' : '이번 주말';
-    return `${head} · ${a.m}월 ${a.d}일(${DOW_KO[dowOf(dates[0])]})–${b.d}일(${DOW_KO[dowOf(dates[1])]})`;
+    const span = a.m === b.m ? `${a.m}.${a.d}–${b.d}` : `${a.m}.${a.d}–${b.m}.${b.d}`;
+    return `금요일 퇴근길 · ${head} ${span}`;
   }
 
   function renderControls() {
@@ -353,20 +358,23 @@ function init(snap) {
     if (totalEl) totalEl.textContent = String(outdoor.length);
 
     const findEl = $('#hero-finding');
+    const wl = weekLabel(snap.meta.week_start);
+    const wlHtml = escapeHtml(wl);
+    const grHome = escapeHtml(GR_WEB);
     if (weather.status === 'loading' || weather.status === 'idle') {
       if (findEl) findEl.hidden = true;
       countEl.textContent = '…';
-      $('#hero-line').innerHTML = '이번 주말 <span class="nw">비·눈</span> 없는 곳은';
-      $('#hero-sub').textContent = 'Open-Meteo 예보를 불러와 AI 추천 20곳을 가려내는 중입니다.';
-      $('#hero-meta').textContent = 'GenRank.com 2026-52주 · 방법론 v7.2 · 날씨 Open-Meteo';
+      $('#hero-line').innerHTML = STATE_MSG.heroLoadingLine;
+      $('#hero-sub').textContent = STATE_MSG.heroLoadingSub(outdoor.length);
+      $('#hero-meta').textContent = `GenRank.com ${wl} · 방법론 v${snap.meta.methodology_version} · 날씨 Open-Meteo (불러오는 중)`;
       return;
     }
     if (weather.status === 'error') {
       if (findEl) findEl.hidden = true;
       countEl.textContent = '–';
-      $('#hero-line').textContent = '날씨를 불러오지 못했습니다';
-      $('#hero-sub').textContent = 'AI 추천 순위와 장소 정보는 그대로 볼 수 있습니다. 잠시 뒤 [다시 시도]를 눌러 주세요.';
-      $('#hero-meta').textContent = 'GenRank.com 2026-52주 · 방법론 v7.2 · Open-Meteo 응답 실패';
+      $('#hero-line').textContent = STATE_MSG.heroErrorLine;
+      $('#hero-sub').textContent = STATE_MSG.heroErrorSub;
+      $('#hero-meta').textContent = `GenRank.com ${wl} · 방법론 v${snap.meta.methodology_version} · Open-Meteo 응답 실패`;
       return;
     }
 
@@ -408,12 +416,27 @@ function init(snap) {
     const wxNote = weather.isStatic
       ? `날씨 Open-Meteo 빌드 시점 예보(${t} KST 기준 · 브라우저에서 실시간 갱신)`
       : `날씨 Open-Meteo (${t} KST 불러옴)`;
-    $('#hero-meta').textContent = `${headword} 기준 문 여는 곳 ${eligible}곳${closedNote} · ${wxNote} · AI 추천 출처 GenRank.com (${weekLabel(snap.meta.week_start)} · 방법론 v${snap.meta.methodology_version})`;
+    $('#hero-meta').innerHTML = `${headword} 기준 문 여는 곳 ${eligible}곳${closedNote} · ${wxNote} · AI 추천 출처 <a href="${grHome}" target="_blank" rel="noopener">GenRank.com ${wlHtml} ↗</a> (방법론 v${escapeHtml(snap.meta.methodology_version)})`;
 
     if (findEl) {
       const head = state.mode === 'today' ? '오늘' : state.mode === 'next' ? '다음 주말' : state.mode === 'date' ? fmtMDKo(dates[0]) : '이번 주말';
-      findEl.innerHTML = `<b class="finding-lab">데이터에서 찾은 발견</b> ${findingFor(outdoor, views, models.length, head)}<span class="finding-src">근거: GenRank.com ${weekLabel(snap.meta.week_start)} AI ${models.length}곳 추천 순위 × Open-Meteo ${dates.map((d) => fmtMD(d)).join('–')} 예보</span>`;
+      const extra = { expansion: unanimousSummary(snap, views), grades: gradeBreakdown(outdoor, views) };
+      const more = page === 'home' ? ' <a class="finding-more" href="#consensus">합의 등급별 표·만장일치 내역 ↓</a>' : '';
+      findEl.innerHTML = `<b class="finding-lab">데이터에서 찾은 발견</b> ${findingFor(outdoor, views, models.length, head, extra)}${more}<span class="finding-src">근거: <a href="${grHome}" target="_blank" rel="noopener">GenRank.com ${wlHtml} ↗</a> AI ${models.length}곳 추천 순위 × <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> ${dates.map((d) => fmtMD(d)).join('–')} 예보</span>`;
       findEl.hidden = false;
+    }
+
+    const heroIcs = $('#hero-ics-all');
+    if (heroIcs) {
+      if ((state.mode === 'weekend' || state.mode === 'next') && dry > 0) {
+        const sat = datesForMode(state.mode, todayStr)[0];
+        heroIcs.hidden = false;
+        heroIcs.setAttribute('href', `${base}data/weekend-${sat}.ics`);
+        heroIcs.setAttribute('download', `ai-weather-weekend-${sat}.ics`);
+        heroIcs.textContent = `갈 곳 ${dry}곳 한 번에 .ics로 받기`;
+      } else {
+        heroIcs.hidden = true;
+      }
     }
   }
 
@@ -449,18 +472,9 @@ function init(snap) {
       .map((p) => ({ p, v: wxViewFor(p, dates) }))
       .filter(({ p, v }) => v.verdict.dry && !(v.open && v.open.state !== 'open'))
       .sort((a, b) => a.p.ai_rank - b.p.ai_rank)
-      .slice(0, 4);
-    const altLinks = dryAlts.map(({ p }) => `<a class="chip" href="${base}p/${encodeURIComponent(p.id)}/">${escapeHtml(p.name)}</a>`).join('');
-    return `
-    <div class="empty" id="empty-state">
-      <h3>이 조건에 맞는 곳이 없어요</h3>
-      <p>${state.wx === 'clear' ? '주말 내내 맑은 곳만 고르면 후보가 없습니다.' : '선택한 조건을 모두 만족하는 곳이 없습니다.'} ${dryAlts.length ? '대신 이번 주말 비·눈이 없는 곳은 이렇습니다.' : ''}</p>
-      <div class="chips">${altLinks}</div>
-      <div class="empty-actions">
-        <button type="button" class="btn-ics" data-empty-reset="1">필터 초기화</button>
-        <button type="button" class="btn-ics" data-empty-indoor="1">⌂ 실내 대안 보기</button>
-      </div>
-    </div>`;
+      .slice(0, 4)
+      .map(({ p }) => p);
+    return emptyStateHtml({ wx: state.wx, alts: dryAlts, base });
   }
 
   function bindEmpty() {
@@ -473,21 +487,15 @@ function init(snap) {
   function renderWeatherNotice() {
     const box = $('#wx-notice');
     if (!box) return;
-    if (weather.liveFailed) {
-      box.innerHTML = `<div class="notice err"><span>실시간 예보를 불러오지 못했어요 (${weather.error === 'timeout' ? '9초 초과' : '응답 오류'}). ${escapeHtml(staticTimeLabel)} 기준 빌드 시점 예보로 보여드립니다.</span><button type="button" class="btn-ics" id="wx-retry">다시 시도</button></div>`;
-      const btn = $('#wx-retry');
-      if (btn) btn.addEventListener('click', loadWeather);
-    } else if (weather.status === 'error') {
-      box.innerHTML = `<div class="notice err"><span>날씨 예보를 불러오지 못했어요 (${weather.error === 'timeout' ? '9초 초과' : '응답 오류'}). GenRank AI 추천 순위만 보여드립니다.</span><button type="button" class="btn-ics" id="wx-retry">다시 시도</button></div>`;
-      const btn = $('#wx-retry');
-      if (btn) btn.addEventListener('click', loadWeather);
-    } else if (weather.status === 'loading') {
-      box.innerHTML = `<div class="notice"><span>Open-Meteo에서 이번 주말 예보를 불러오는 중입니다…</span></div>`;
-    } else if (weather.refreshing) {
-      box.innerHTML = `<div class="notice"><span>Open-Meteo 실시간 예보로 갱신 중… 지금은 빌드 시점(${escapeHtml(staticTimeLabel)}) 예보를 보여드리고 있습니다.</span></div>`;
-    } else {
-      box.innerHTML = '';
-    }
+    box.innerHTML = weatherNoticeHtml({
+      liveFailed: weather.liveFailed,
+      status: weather.status,
+      refreshing: weather.refreshing,
+      error: weather.error,
+      staticTimeLabel,
+    });
+    const btn = $('#wx-retry');
+    if (btn) btn.addEventListener('click', loadWeather);
   }
 
   /* ---------------------------------------------------------------- */
@@ -500,10 +508,7 @@ function init(snap) {
     const place = placeById.get(body.dataset.place);
     if (!place) return;
     if (weather.status !== 'ready') {
-      host.innerHTML =
-        weather.status === 'error'
-          ? `<div class="notice err"><span>날씨 예보를 불러오지 못했어요.</span><button type="button" class="btn-ics" id="wx-retry">다시 시도</button></div>`
-          : `<div class="wx-loading"><span>예보 불러오는 중…</span></div>`;
+      host.innerHTML = placeNoticeHtml({ status: weather.status, error: weather.error });
       const btn = $('#wx-retry');
       if (btn) btn.addEventListener('click', loadWeather);
       return;
@@ -536,7 +541,7 @@ function init(snap) {
   /* ---------------------------------------------------------------- */
 
   document.addEventListener('click', (ev) => {
-    const t = ev.target.closest ? ev.target.closest('[data-mode],[data-wx-btn],[data-theme-btn],[data-sort-btn],[data-ics]') : null;
+    const t = ev.target.closest ? ev.target.closest('[data-mode],[data-wx-btn],[data-theme-btn],[data-sort-btn],[data-ics],[data-share]') : null;
     if (!t) return;
     if (t.dataset.mode && t.tagName === 'BUTTON') { state.mode = t.dataset.mode; renderAll(); return; }
     if (t.dataset.wxBtn) {
@@ -552,7 +557,8 @@ function init(snap) {
       return;
     }
     if (t.dataset.sortBtn) { state.sort = t.dataset.sortBtn; renderAll(); return; }
-    if (t.dataset.ics) downloadIcs(t.dataset.ics, t);
+    if (t.dataset.ics) { downloadIcs(t.dataset.ics, t); return; }
+    if (t.dataset.share) copyShareLink(t.dataset.share, t);
   });
 
   document.addEventListener('change', (ev) => {
@@ -579,7 +585,40 @@ function init(snap) {
     setTimeout(() => URL.revokeObjectURL(url), 2000);
     if (btn) {
       const prev = btn.textContent;
-      btn.textContent = '저장됨 · 금요일 알림 포함';
+      btn.textContent = '저장됨 · 금요일 18:00 알림 포함';
+      setTimeout(() => (btn.textContent = prev), 2200);
+    }
+  }
+
+  async function copyShareLink(placeId, btn) {
+    const url = `${siteUrl}p/${encodeURIComponent(placeId)}/`;
+    let ok = false;
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(url);
+        ok = true;
+      }
+    } catch {
+      ok = false;
+    }
+    if (!ok) {
+      const ta = document.createElement('textarea');
+      ta.value = url;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        ok = document.execCommand('copy');
+      } catch {
+        ok = false;
+      }
+      ta.remove();
+    }
+    if (btn) {
+      const prev = btn.textContent;
+      btn.textContent = ok ? '링크 복사됨 ✓' : '주소창 링크를 복사해 주세요';
       setTimeout(() => (btn.textContent = prev), 2200);
     }
   }

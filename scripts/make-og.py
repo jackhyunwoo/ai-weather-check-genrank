@@ -7,8 +7,15 @@ Manifest: [{"file": "home", "kicker": "...", "title": "...", "sub": "..."}, ...]
 import json
 import os
 import sys
+from functools import lru_cache
 
 from PIL import Image, ImageDraw, ImageFont
+
+
+@lru_cache(maxsize=32)
+def load_font(path, size):
+    """Cache font objects — loading 20-35 MB CJK fonts 800+ times per run was the build bottleneck."""
+    return ImageFont.truetype(path, size)
 
 PAPER = (242, 237, 225)
 INK = (23, 22, 15)
@@ -62,13 +69,13 @@ def wrap(draw, text, font, max_w):
 def fit_title(draw, text, font_path, max_w, max_h, start=84, min_size=40):
     size = start
     while size >= min_size:
-        font = ImageFont.truetype(font_path, size)
+        font = load_font(font_path, size)
         lines = wrap(draw, text, font, max_w)
         line_h = int(size * 1.26)
         if len(lines) * line_h <= max_h:
             return font, lines, line_h, size
         size -= 4
-    font = ImageFont.truetype(font_path, min_size)
+    font = load_font(font_path, min_size)
     return font, wrap(draw, text, font, max_w), int(min_size * 1.26), min_size
 
 
@@ -85,16 +92,15 @@ def main():
         d = ImageDraw.Draw(img)
         # masthead rule
         d.rectangle([0, 0, W, 10], fill=INK)
-        f_head = ImageFont.truetype(serif_path, 36)
-        d.text((64, 40), "AI는 날씨를 모른다", font=f_head, fill=INK, stroke_width=1, stroke_fill=INK)
-        f_mono = ImageFont.truetype(sans_path, 22)
+        d.text((64, 40), "AI는 날씨를 모른다", font=load_font(serif_path, 36), fill=INK, stroke_width=1, stroke_fill=INK)
+        f_mono = load_font(sans_path, 22)
         right = "출처: GenRank.com"
         rw = d.textlength(right, font=f_mono)
         d.text((W - 64 - rw, 50), right, font=f_mono, fill=INK3)
         d.line([(64, 100), (W - 64, 100)], fill=RULE, width=2)
 
         # kicker
-        f_kick = ImageFont.truetype(sans_path, 27)
+        f_kick = load_font(sans_path, 27)
         d.rectangle([64, 142, 78, 168], fill=RED)
         kick = item.get("kicker", "")
         d.text((94, 136), kick, font=f_kick, fill=RED)
@@ -107,7 +113,7 @@ def main():
             y += line_h
 
         # sub
-        f_sub = ImageFont.truetype(sans_path, 30)
+        f_sub = load_font(sans_path, 30)
         sub_lines = wrap(d, item.get("sub", ""), f_sub, W - 128)[:2]
         sy = max(y + 10, 470)
         for sl in sub_lines:
@@ -116,14 +122,14 @@ def main():
 
         # footer
         d.line([(64, H - 78), (W - 64, H - 78)], fill=RULE, width=2)
-        f_foot = ImageFont.truetype(sans_path, 22)
+        f_foot = load_font(sans_path, 22)
         d.text((64, H - 58), "GenRank.com 2026-52주 × Open-Meteo · AI 추천 순위는 품질·판매 순위가 아닙니다 · HW Dev", font=f_foot, fill=INK3)
 
         # corner stamp
         stamp = Image.new("RGBA", (170, 60), (0, 0, 0, 0))
         sd = ImageDraw.Draw(stamp)
         sd.rectangle([2, 2, 168, 58], outline=RED + (255,), width=3)
-        f_st = ImageFont.truetype(serif_path, 26)
+        f_st = load_font(serif_path, 26)
         sd.text((22, 12), "주말 결정판", font=f_st, fill=RED + (255,), stroke_width=1, stroke_fill=RED + (255,))
         stamp = stamp.rotate(-3, expand=1, resample=Image.BICUBIC)
         img.paste(stamp, (W - 260, 118), stamp)

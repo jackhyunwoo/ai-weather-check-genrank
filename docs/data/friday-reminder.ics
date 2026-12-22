@@ -1,0 +1,22 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//HW Dev//AI는 날씨를 모른다//KO
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:금요일 18:00 주말 날씨 다시 보기 — AI는 날씨를 모른다
+BEGIN:VEVENT
+UID:weekly-friday-reminder@ai-weather-check
+DTSTAMP:20261222T002035Z
+DTSTART:20261225T090000Z
+DTEND:20261225T091500Z
+RRULE:FREQ=WEEKLY;COUNT=8
+SUMMARY:이번 주말 날씨 다시 보기 — AI는 날씨를 모른다
+DESCRIPTION:금요일 퇴근길 18:00 — 이번 주말(토·일) AI 6곳 추천 후보 20곳의 날씨가 새 예보로 바뀌었는지 다시 확인하세요.\nGenRank.com 한국어 지수는 매주 일요일 00:00 KST에 새 측정 주로 갱신됩니다.\n사이트: https://jackhyunwoo.github.io/ai-weather-check-genrank/
+URL:https://jackhyunwoo.github.io/ai-weather-check-genrank/
+BEGIN:VALARM
+TRIGGER:-PT15M
+ACTION:DISPLAY
+DESCRIPTION:이번 주말 AI 추천 1위 날씨 확인
+END:VALARM
+END:VEVENT
+END:VCALENDAR

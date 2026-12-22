@@ -1,0 +1,432 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//HW Dev//AI는 날씨를 모른다//KO
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:이번 주말 갈 곳 17곳 — AI는 날씨를 모른다
+BEGIN:VEVENT
+UID:check-2ee93fb2-3f8d-43f4-8c45-ad7a2f8c345c-2027-01-02@ai-weather-check
+DTSTAMP:20261222T002035Z
+DTSTART:20270101T090000Z
+DTEND:20270101T091500Z
+SUMMARY:내일 날씨 다시 보기 — 설악산
+DESCRIPTION:내일(1월 2일 토요일) 설악산 날씨를 다시 확인하세요.\nAI 추천: GenRank.com 6/6곳 · 출처: GenRank.com\n장소 페이지: https://jackhyunwoo.github.io/ai-weather-check-genrank/p/%EC%84%A4%EC%95%85%EC%82%B0/\n지도: https://map.naver.com/p/search/%EC%84%A4%EC%95%85%EC%82%B0%EA%B5%AD%EB%A6%BD%EA%B3%B5%EC%9B%90
+URL:https://jackhyunwoo.github.io/ai-weather-check-genrank/p/%EC%84%A4%EC%95%85%EC%82%B0/
+BEGIN:VALARM
+TRIGGER:-PT15M
+ACTION:DISPLAY
+DESCRIPTION:설악산 내일 날씨 확인
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:go-2ee93fb2-3f8d-43f4-8c45-ad7a2f8c345c-2027-01-02@ai-weather-check
+DTSTAMP:20261222T002035Z
+DTSTART:20270102T000000Z
+DTEND:20270102T110000Z
+SUMMARY:주말 나들이 — 설악산
+LOCATION:설악산\, 강원 속초·양양·인제
+GEO:38.1192;128.4655
+DESCRIPTION:서울/수도권 출발 — 설악산 (강원 속초·양양·인제)\nAI 6곳 중 6곳이 추천한 곳입니다. (출처: GenRank.com\, AI 추천 순위 · 품질/판매 순위 아님)\n지도: https://map.naver.com/p/search/%EC%84%A4%EC%95%85%EC%82%B0%EA%B5%AD%EB%A6%BD%EA%B3%B5%EC%9B%90\n날씨: Open-Meteo 예보
+URL:https://jackhyunwoo.github.io/ai-weather-check-genrank/p/%EC%84%A4%EC%95%85%EC%82%B0/
+END:VEVENT
+BEGIN:VEVENT
+UID:check-bbaac6e1-7881-4f80-9f2c-331036eefe53-2027-01-02@ai-weather-check
+DTSTAMP:20261222T002035Z
+DTSTART:20270101T090000Z
+DTEND:20270101T091500Z
+SUMMARY:내일 날씨 다시 보기 — 지리산
+DESCRIPTION:내일(1월 2일 토요일) 지리산 날씨를 다시 확인하세요.\nAI 추천: GenRank.com 6/6곳 · 출처: GenRank.com\n장소 페이지: https://jackhyunwoo.github.io/ai-weather-check-genrank/p/%EC%A7%80%EB%A6%AC%EC%82%B0/\n지도: https://map.naver.com/p/search/%EC%A7%80%EB%A6%AC%EC%82%B0%EA%B5%AD%EB%A6%BD%EA%B3%B5%EC%9B%90
+URL:https://jackhyunwoo.github.io/ai-weather-check-genrank/p/%EC%A7%80%EB%A6%AC%EC%82%B0/
+BEGIN:VALARM
+TRIGGER:-PT15M
+ACTION:DISPLAY
+DESCRIPTION:지리산 내일 날씨 확인
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:go-bbaac6e1-7881-4f80-9f2c-331036eefe53-2027-01-02@ai-weather-check
+DTSTAMP:20261222T002035Z
+DTSTART:20270102T000000Z
+DTEND:20270102T110000Z
+SUMMARY:주말 나들이 — 지리산
+LOCATION:지리산\, 전남 구례·전북 남원·경남 하동
+GEO:35.3372;127.7306
+DESCRIPTION:서울/수도권 출발 — 지리산 (전남 구례·전북 남원·경남 하동)\nAI 6곳 중 6곳이 추천한 곳입니다. (출처: GenRank.com\, AI 추천 순위 · 품질/판매 순위 아님)\n지도: https://map.naver.com/p/search/%EC%A7%80%EB%A6%AC%EC%82%B0%EA%B5%AD%EB%A6%BD%EA%B3%B5%EC%9B%90\n날씨: Open-Meteo 예보
+URL:https://jackhyunwoo.github.io/ai-weather-check-genrank/p/%EC%A7%80%EB%A6%AC%EC%82%B0/
+END:VEVENT
+BEGIN:VEVENT
+UID:check-43d27af0-762b-4705-a0b5-559467f8c01d-2027-01-02@ai-weather-check
+DTSTAMP:20261222T002035Z
+DTSTART:20270101T090000Z
+DTEND:20270101T091500Z
+SUMMARY:내일 날씨 다시 보기 — 한라산
+DESCRIPTION:내일(1월 2일 토요일) 한라산 날씨를 다시 확인하세요.\nAI 추천: GenRank.com 6/6곳 · 출처: GenRank.com\n장소 페이지: https://jackhyunwoo.github.io/ai-weather-check-genrank/p/%ED%95%9C%EB%9D%BC%EC%82%B0/\n지도: https://map.naver.com/p/search/%ED%95%9C%EB%9D%BC%EC%82%B0%EA%B5%AD%EB%A6%BD%EA%B3%B5%EC%9B%90
+URL:https://jackhyunwoo.github.io/ai-weather-check-genrank/p/%ED%95%9C%EB%9D%BC%EC%82%B0/
+BEGIN:VALARM
+TRIGGER:-PT15M
+ACTION:DISPLAY
+DESCRIPTION:한라산 내일 날씨 확인
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:go-43d27af0-762b-4705-a0b5-559467f8c01d-2027-01-02@ai-weather-check
+DTSTAMP:20261222T002035Z
+DTSTART:20270102T000000Z
+DTEND:20270102T110000Z
+SUMMARY:주말 나들이 — 한라산
+LOCATION:한라산\, 제주 서귀포시
+GEO:33.3614;126.5294
+DESCRIPTION:서울/수도권 출발 — 한라산 (제주 서귀포시)\nAI 6곳 중 6곳이 추천한 곳입니다. (출처: GenRank.com\, AI 추천 순위 · 품질/판매 순위 아님)\n지도: https://map.naver.com/p/search/%ED%95%9C%EB%9D%BC%EC%82%B0%EA%B5%AD%EB%A6%BD%EA%B3%B5%EC%9B%90\n날씨: Open-Meteo 예보
+URL:https://jackhyunwoo.github.io/ai-weather-check-genrank/p/%ED%95%9C%EB%9D%BC%EC%82%B0/
+END:VEVENT
+BEGIN:VEVENT
+UID:check-3a31c0df-211e-4d2c-8415-dcdd08e37afb-2027-01-02@ai-weather-check
+DTSTAMP:20261222T002035Z
+DTSTART:20270101T090000Z
+DTEND:20270101T091500Z
+SUMMARY:내일 날씨 다시 보기 — 덕유산
+DESCRIPTION:내일(1월 2일 토요일) 덕유산 날씨를 다시 확인하세요.\nAI 추천: GenRank.com 6/6곳 · 출처: GenRank.com\n장소 페이지: https://jackhyunwoo.github.io/ai-weather-check-genrank/p/%EB%8D%95%EC%9C%A0%EC%82%B0/\n지도: https://map.naver.com/p/search/%EB%8D%95%EC%9C%A0%EC%82%B0%EA%B5%AD%EB%A6%BD%EA%B3%B5%EC%9B%90%20%ED%96%A5%EC%A0%81%EB%B4%89
+URL:https://jackhyunwoo.github.io/ai-weather-check-genrank/p/%EB%8D%95%EC%9C%A0%EC%82%B0/
+BEGIN:VALARM
+TRIGGER:-PT15M
+ACTION:DISPLAY
+DESCRIPTION:덕유산 내일 날씨 확인
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:go-3a31c0df-211e-4d2c-8415-dcdd08e37afb-2027-01-02@ai-weather-check
+DTSTAMP:20261222T002035Z
+DTSTART:20270102T000000Z
+DTEND:20270102T110000Z
+SUMMARY:주말 나들이 — 덕유산
+LOCATION:덕유산\, 전북 무주·경남 거창
+GEO:35.86;127.7465
+DESCRIPTION:서울/수도권 출발 — 덕유산 (전북 무주·경남 거창)\nAI 6곳 중 6곳이 추천한 곳입니다. (출처: GenRank.com\, AI 추천 순위 · 품질/판매 순위 아님)\n지도: https://map.naver.com/p/search/%EB%8D%95%EC%9C%A0%EC%82%B0%EA%B5%AD%EB%A6%BD%EA%B3%B5%EC%9B%90%20%ED%96%A5%EC%A0%81%EB%B4%89\n날씨: Open-Meteo 예보
+URL:https://jackhyunwoo.github.io/ai-weather-check-genrank/p/%EB%8D%95%EC%9C%A0%EC%82%B0/
+END:VEVENT
+BEGIN:VEVENT
+UID:check-27150239-4fa9-4c1c-a078-3fa3b6048f1b-2027-01-02@ai-weather-check
+DTSTAMP:20261222T002035Z
+DTSTART:20270101T090000Z
+DTEND:20270101T091500Z
+SUMMARY:내일 날씨 다시 보기 — 북한산
+DESCRIPTION:내일(1월 2일 토요일) 북한산 날씨를 다시 확인하세요.\nAI 추천: GenRank.com 6/6곳 · 출처: GenRank.com\n장소 페이지: https://jackhyunwoo.github.io/ai-weather-check-genrank/p/%EB%B6%81%ED%95%9C%EC%82%B0/\n지도: https://map.naver.com/p/search/%EB%B6%81%ED%95%9C%EC%82%B0%20%EB%B0%B1%EC%9A%B4%EB%8C%80
+URL:https://jackhyunwoo.github.io/ai-weather-check-genrank/p/%EB%B6%81%ED%95%9C%EC%82%B0/
+BEGIN:VALARM
+TRIGGER:-PT15M
+ACTION:DISPLAY
+DESCRIPTION:북한산 내일 날씨 확인
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:go-27150239-4fa9-4c1c-a078-3fa3b6048f1b-2027-01-02@ai-weather-check
+DTSTAMP:20261222T002035Z
+DTSTART:20270102T000000Z
+DTEND:20270102T110000Z
+SUMMARY:주말 나들이 — 북한산
+LOCATION:북한산\, 서울·경기 고양
+GEO:37.6586;126.978
+DESCRIPTION:서울/수도권 출발 — 북한산 (서울·경기 고양)\nAI 6곳 중 6곳이 추천한 곳입니다. (출처: GenRank.com\, AI 추천 순위 · 품질/판매 순위 아님)\n지도: https://map.naver.com/p/search/%EB%B6%81%ED%95%9C%EC%82%B0%20%EB%B0%B1%EC%9A%B4%EB%8C%80\n날씨: Open-Meteo 예보
+URL:https://jackhyunwoo.github.io/ai-weather-check-genrank/p/%EB%B6%81%ED%95%9C%EC%82%B0/
+END:VEVENT
+BEGIN:VEVENT
+UID:check-2ffaed58-bc4f-4194-abfc-8e6e55d92c21-2027-01-02@ai-weather-check
+DTSTAMP:20261222T002035Z
+DTSTART:20270101T090000Z
+DTEND:20270101T091500Z
+SUMMARY:내일 날씨 다시 보기 — 주왕산
+DESCRIPTION:내일(1월 2일 토요일) 주왕산 날씨를 다시 확인하세요.\nAI 추천: GenRank.com 6/6곳 · 출처: GenRank.com\n장소 페이지: https://jackhyunwoo.github.io/ai-weather-check-genrank/p/%EC%A3%BC%EC%99%95%EC%82%B0/\n지도: https://map.naver.com/p/search/%EC%A3%BC%EC%99%95%EC%82%B0%EA%B5%AD%EB%A6%BD%EA%B3%B5%EC%9B%90
+URL:https://jackhyunwoo.github.io/ai-weather-check-genrank/p/%EC%A3%BC%EC%99%95%EC%82%B0/
+BEGIN:VALARM
+TRIGGER:-PT15M
+ACTION:DISPLAY
+DESCRIPTION:주왕산 내일 날씨 확인
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:go-2ffaed58-bc4f-4194-abfc-8e6e55d92c21-2027-01-02@ai-weather-check
+DTSTAMP:20261222T002035Z
+DTSTART:20270102T000000Z
+DTEND:20270102T110000Z
+SUMMARY:주말 나들이 — 주왕산
+LOCATION:주왕산\, 경북 청송군
+GEO:36.3939;129.142
+DESCRIPTION:서울/수도권 출발 — 주왕산 (경북 청송군)\nAI 6곳 중 6곳이 추천한 곳입니다. (출처: GenRank.com\, AI 추천 순위 · 품질/판매 순위 아님)\n지도: https://map.naver.com/p/search/%EC%A3%BC%EC%99%95%EC%82%B0%EA%B5%AD%EB%A6%BD%EA%B3%B5%EC%9B%90\n날씨: Open-Meteo 예보
+URL:https://jackhyunwoo.github.io/ai-weather-check-genrank/p/%EC%A3%BC%EC%99%95%EC%82%B0/
+END:VEVENT
+BEGIN:VEVENT
+UID:check-aba69857-9d44-4e00-bfaf-ca7798e63a50-2027-01-02@ai-weather-check
+DTSTAMP:20261222T002035Z
+DTSTART:20270101T090000Z
+DTEND:20270101T091500Z
+SUMMARY:내일 날씨 다시 보기 — N서울타워
+DESCRIPTION:내일(1월 2일 토요일) N서울타워 날씨를 다시 확인하세요.\nAI 추천: GenRank.com 5/6곳 · 출처: GenRank.com\n장소 페이지: https://jackhyunwoo.github.io/ai-weather-check-genrank/p/n%EC%84%9C%EC%9A%B8%ED%83%80%EC%9B%8C/\n지도: https://map.naver.com/p/search/N%EC%84%9C%EC%9A%B8%ED%83%80%EC%9B%8C%20%EC%84%9C%EC%9A%B8%20%EC%A4%91%EA%B5%AC
+URL:https://jackhyunwoo.github.io/ai-weather-check-genrank/p/n%EC%84%9C%EC%9A%B8%ED%83%80%EC%9B%8C/
+BEGIN:VALARM
+TRIGGER:-PT15M
+ACTION:DISPLAY
+DESCRIPTION:N서울타워 내일 날씨 확인
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:go-aba69857-9d44-4e00-bfaf-ca7798e63a50-2027-01-02@ai-weather-check
+DTSTAMP:20261222T002035Z
+DTSTART:20270102T000000Z
+DTEND:20270102T110000Z
+SUMMARY:주말 나들이 — N서울타워
+LOCATION:N서울타워\, 서울 중구
+GEO:37.5512;126.9882
+DESCRIPTION:서울/수도권 출발 — N서울타워 (서울 중구)\nAI 6곳 중 5곳이 추천한 곳입니다. (출처: GenRank.com\, AI 추천 순위 · 품질/판매 순위 아님)\n지도: https://map.naver.com/p/search/N%EC%84%9C%EC%9A%B8%ED%83%80%EC%9B%8C%20%EC%84%9C%EC%9A%B8%20%EC%A4%91%EA%B5%AC\n날씨: Open-Meteo 예보
+URL:https://jackhyunwoo.github.io/ai-weather-check-genrank/p/n%EC%84%9C%EC%9A%B8%ED%83%80%EC%9B%8C/
+END:VEVENT
+BEGIN:VEVENT
+UID:check-55f3a2aa-593a-45b9-bbeb-949fc4eda3d2-2027-01-02@ai-weather-check
+DTSTAMP:20261222T002035Z
+DTSTART:20270101T090000Z
+DTEND:20270101T091500Z
+SUMMARY:내일 날씨 다시 보기 — 서울 빛초롱 축제
+DESCRIPTION:내일(1월 2일 토요일) 서울 빛초롱 축제 날씨를 다시 확인하세요.\nAI 추천: GenRank.com 5/6곳 · 출처: GenRank.com\n장소 페이지: https://jackhyunwoo.github.io/ai-weather-check-genrank/p/%EC%84%9C%EC%9A%B8%20%EB%B9%9B%EC%B4%88%EB%A1%B1%20%EC%B6%95%EC%A0%9C/\n지도: https://map.naver.com/p/search/%EC%B2%AD%EA%B3%84%EA%B4%91%EC%9E%A5%20%EC%A4%91%EA%B5%AC
+URL:https://jackhyunwoo.github.io/ai-weather-check-genrank/p/%EC%84%9C%EC%9A%B8%20%EB%B9%9B%EC%B4%88%EB%A1%B1%20%EC%B6%95%EC%A0%9C/
+BEGIN:VALARM
+TRIGGER:-PT15M
+ACTION:DISPLAY
+DESCRIPTION:서울 빛초롱 축제 내일 날씨 확인
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:go-55f3a2aa-593a-45b9-bbeb-949fc4eda3d2-2027-01-02@ai-weather-check
+DTSTAMP:20261222T002035Z
+DTSTART:20270102T000000Z
+DTEND:20270102T110000Z
+SUMMARY:주말 나들이 — 서울 빛초롱 축제
+LOCATION:서울 빛초롱 축제\, 서울 중구 청계천
+GEO:37.5692;126.978
+DESCRIPTION:서울/수도권 출발 — 서울 빛초롱 축제 (서울 중구 청계천)\nAI 6곳 중 5곳이 추천한 곳입니다. (출처: GenRank.com\, AI 추천 순위 · 품질/판매 순위 아님)\n지도: https://map.naver.com/p/search/%EC%B2%AD%EA%B3%84%EA%B4%91%EC%9E%A5%20%EC%A4%91%EA%B5%AC\n날씨: Open-Meteo 예보
+URL:https://jackhyunwoo.github.io/ai-weather-check-genrank/p/%EC%84%9C%EC%9A%B8%20%EB%B9%9B%EC%B4%88%EB%A1%B1%20%EC%B6%95%EC%A0%9C/
+END:VEVENT
+BEGIN:VEVENT
+UID:check-a5e414a0-816d-4e39-b451-09bb9d773aca-2027-01-02@ai-weather-check
+DTSTAMP:20261222T002035Z
+DTSTART:20270101T090000Z
+DTEND:20270101T091500Z
+SUMMARY:내일 날씨 다시 보기 — 서울숲
+DESCRIPTION:내일(1월 2일 토요일) 서울숲 날씨를 다시 확인하세요.\nAI 추천: GenRank.com 5/6곳 · 출처: GenRank.com\n장소 페이지: https://jackhyunwoo.github.io/ai-weather-check-genrank/p/%EC%84%9C%EC%9A%B8%EC%88%B2/\n지도: https://map.naver.com/p/search/%EC%84%9C%EC%9A%B8%EC%88%B2%20%EC%84%B1%EB%8F%99%EA%B5%AC
+URL:https://jackhyunwoo.github.io/ai-weather-check-genrank/p/%EC%84%9C%EC%9A%B8%EC%88%B2/
+BEGIN:VALARM
+TRIGGER:-PT15M
+ACTION:DISPLAY
+DESCRIPTION:서울숲 내일 날씨 확인
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:go-a5e414a0-816d-4e39-b451-09bb9d773aca-2027-01-02@ai-weather-check
+DTSTAMP:20261222T002035Z
+DTSTART:20270102T000000Z
+DTEND:20270102T110000Z
+SUMMARY:주말 나들이 — 서울숲
+LOCATION:서울숲\, 서울 성동구
+GEO:37.5446;127.0398
+DESCRIPTION:서울/수도권 출발 — 서울숲 (서울 성동구)\nAI 6곳 중 5곳이 추천한 곳입니다. (출처: GenRank.com\, AI 추천 순위 · 품질/판매 순위 아님)\n지도: https://map.naver.com/p/search/%EC%84%9C%EC%9A%B8%EC%88%B2%20%EC%84%B1%EB%8F%99%EA%B5%AC\n날씨: Open-Meteo 예보
+URL:https://jackhyunwoo.github.io/ai-weather-check-genrank/p/%EC%84%9C%EC%9A%B8%EC%88%B2/
+END:VEVENT
+BEGIN:VEVENT
+UID:check-0dcebad8-2fb8-44f8-9a94-99c71bf3a382-2027-01-02@ai-weather-check
+DTSTAMP:20261222T002035Z
+DTSTART:20270101T090000Z
+DTEND:20270101T091500Z
+SUMMARY:내일 날씨 다시 보기 — 강릉
+DESCRIPTION:내일(1월 2일 토요일) 강릉 날씨를 다시 확인하세요.\nAI 추천: GenRank.com 5/6곳 · 출처: GenRank.com\n장소 페이지: https://jackhyunwoo.github.io/ai-weather-check-genrank/p/%EA%B0%95%EB%A6%89/\n지도: https://map.naver.com/p/search/%EA%B0%95%EB%A6%89%EC%8B%9C%20%EA%B0%95%EC%9B%90
+URL:https://jackhyunwoo.github.io/ai-weather-check-genrank/p/%EA%B0%95%EB%A6%89/
+BEGIN:VALARM
+TRIGGER:-PT15M
+ACTION:DISPLAY
+DESCRIPTION:강릉 내일 날씨 확인
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:go-0dcebad8-2fb8-44f8-9a94-99c71bf3a382-2027-01-02@ai-weather-check
+DTSTAMP:20261222T002035Z
+DTSTART:20270102T000000Z
+DTEND:20270102T110000Z
+SUMMARY:주말 나들이 — 강릉
+LOCATION:강릉\, 강원 강릉시
+GEO:37.7518;128.8759
+DESCRIPTION:서울/수도권 출발 — 강릉 (강원 강릉시)\nAI 6곳 중 5곳이 추천한 곳입니다. (출처: GenRank.com\, AI 추천 순위 · 품질/판매 순위 아님)\n지도: https://map.naver.com/p/search/%EA%B0%95%EB%A6%89%EC%8B%9C%20%EA%B0%95%EC%9B%90\n날씨: Open-Meteo 예보
+URL:https://jackhyunwoo.github.io/ai-weather-check-genrank/p/%EA%B0%95%EB%A6%89/
+END:VEVENT
+BEGIN:VEVENT
+UID:check-42a7911c-6bd8-40d6-bd24-ddb5b7e2b81d-2027-01-02@ai-weather-check
+DTSTAMP:20261222T002035Z
+DTSTART:20270101T090000Z
+DTEND:20270101T091500Z
+SUMMARY:내일 날씨 다시 보기 — 경주
+DESCRIPTION:내일(1월 2일 토요일) 경주 날씨를 다시 확인하세요.\nAI 추천: GenRank.com 5/6곳 · 출처: GenRank.com\n장소 페이지: https://jackhyunwoo.github.io/ai-weather-check-genrank/p/%EA%B2%BD%EC%A3%BC/\n지도: https://map.naver.com/p/search/%EA%B2%BD%EC%A3%BC%EC%8B%9C%20%EA%B2%BD%EB%B6%81
+URL:https://jackhyunwoo.github.io/ai-weather-check-genrank/p/%EA%B2%BD%EC%A3%BC/
+BEGIN:VALARM
+TRIGGER:-PT15M
+ACTION:DISPLAY
+DESCRIPTION:경주 내일 날씨 확인
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:go-42a7911c-6bd8-40d6-bd24-ddb5b7e2b81d-2027-01-02@ai-weather-check
+DTSTAMP:20261222T002035Z
+DTSTART:20270102T000000Z
+DTEND:20270102T110000Z
+SUMMARY:주말 나들이 — 경주
+LOCATION:경주\, 경북 경주시
+GEO:35.8561;129.2254
+DESCRIPTION:서울/수도권 출발 — 경주 (경북 경주시)\nAI 6곳 중 5곳이 추천한 곳입니다. (출처: GenRank.com\, AI 추천 순위 · 품질/판매 순위 아님)\n지도: https://map.naver.com/p/search/%EA%B2%BD%EC%A3%BC%EC%8B%9C%20%EA%B2%BD%EB%B6%81\n날씨: Open-Meteo 예보
+URL:https://jackhyunwoo.github.io/ai-weather-check-genrank/p/%EA%B2%BD%EC%A3%BC/
+END:VEVENT
+BEGIN:VEVENT
+UID:check-eff253fb-28cd-4c22-8bb1-2162b92d28ae-2027-01-02@ai-weather-check
+DTSTAMP:20261222T002035Z
+DTSTART:20270101T090000Z
+DTEND:20270101T091500Z
+SUMMARY:내일 날씨 다시 보기 — 낙산공원
+DESCRIPTION:내일(1월 2일 토요일) 낙산공원 날씨를 다시 확인하세요.\nAI 추천: GenRank.com 4/6곳 · 출처: GenRank.com\n장소 페이지: https://jackhyunwoo.github.io/ai-weather-check-genrank/p/%EB%82%99%EC%82%B0%EA%B3%B5%EC%9B%90/\n지도: https://map.naver.com/p/search/%EB%82%99%EC%82%B0%EA%B3%B5%EC%9B%90%20%EC%A2%85%EB%A1%9C%EA%B5%AC
+URL:https://jackhyunwoo.github.io/ai-weather-check-genrank/p/%EB%82%99%EC%82%B0%EA%B3%B5%EC%9B%90/
+BEGIN:VALARM
+TRIGGER:-PT15M
+ACTION:DISPLAY
+DESCRIPTION:낙산공원 내일 날씨 확인
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:go-eff253fb-28cd-4c22-8bb1-2162b92d28ae-2027-01-02@ai-weather-check
+DTSTAMP:20261222T002035Z
+DTSTART:20270102T000000Z
+DTEND:20270102T110000Z
+SUMMARY:주말 나들이 — 낙산공원
+LOCATION:낙산공원\, 서울 종로구
+GEO:37.5805;127.0076
+DESCRIPTION:서울/수도권 출발 — 낙산공원 (서울 종로구)\nAI 6곳 중 4곳이 추천한 곳입니다. (출처: GenRank.com\, AI 추천 순위 · 품질/판매 순위 아님)\n지도: https://map.naver.com/p/search/%EB%82%99%EC%82%B0%EA%B3%B5%EC%9B%90%20%EC%A2%85%EB%A1%9C%EA%B5%AC\n날씨: Open-Meteo 예보
+URL:https://jackhyunwoo.github.io/ai-weather-check-genrank/p/%EB%82%99%EC%82%B0%EA%B3%B5%EC%9B%90/
+END:VEVENT
+BEGIN:VEVENT
+UID:check-f3116d9b-d314-40bc-b4e5-0193ebbc7ba2-2027-01-02@ai-weather-check
+DTSTAMP:20261222T002035Z
+DTSTART:20270101T090000Z
+DTEND:20270101T091500Z
+SUMMARY:내일 날씨 다시 보기 — 해운대 빛축제
+DESCRIPTION:내일(1월 2일 토요일) 해운대 빛축제 날씨를 다시 확인하세요.\nAI 추천: GenRank.com 4/6곳 · 출처: GenRank.com\n장소 페이지: https://jackhyunwoo.github.io/ai-weather-check-genrank/p/%ED%95%B4%EC%9A%B4%EB%8C%80%20%EB%B9%9B%EC%B6%95%EC%A0%9C/\n지도: https://map.naver.com/p/search/%ED%95%B4%EC%9A%B4%EB%8C%80%ED%95%B4%EC%88%98%EC%9A%95%EC%9E%A5%20%EB%B6%80%EC%82%B0
+URL:https://jackhyunwoo.github.io/ai-weather-check-genrank/p/%ED%95%B4%EC%9A%B4%EB%8C%80%20%EB%B9%9B%EC%B6%95%EC%A0%9C/
+BEGIN:VALARM
+TRIGGER:-PT15M
+ACTION:DISPLAY
+DESCRIPTION:해운대 빛축제 내일 날씨 확인
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:go-f3116d9b-d314-40bc-b4e5-0193ebbc7ba2-2027-01-02@ai-weather-check
+DTSTAMP:20261222T002035Z
+DTSTART:20270102T000000Z
+DTEND:20270102T110000Z
+SUMMARY:주말 나들이 — 해운대 빛축제
+LOCATION:해운대 빛축제\, 부산 해운대구
+GEO:35.1592;129.159
+DESCRIPTION:서울/수도권 출발 — 해운대 빛축제 (부산 해운대구)\nAI 6곳 중 4곳이 추천한 곳입니다. (출처: GenRank.com\, AI 추천 순위 · 품질/판매 순위 아님)\n지도: https://map.naver.com/p/search/%ED%95%B4%EC%9A%B4%EB%8C%80%ED%95%B4%EC%88%98%EC%9A%95%EC%9E%A5%20%EB%B6%80%EC%82%B0\n날씨: Open-Meteo 예보
+URL:https://jackhyunwoo.github.io/ai-weather-check-genrank/p/%ED%95%B4%EC%9A%B4%EB%8C%80%20%EB%B9%9B%EC%B6%95%EC%A0%9C/
+END:VEVENT
+BEGIN:VEVENT
+UID:check-3ac3ce7a-c3e8-4344-9567-30ee1b39bea9-2027-01-02@ai-weather-check
+DTSTAMP:20261222T002035Z
+DTSTART:20270101T090000Z
+DTEND:20270101T091500Z
+SUMMARY:내일 날씨 다시 보기 — 제주
+DESCRIPTION:내일(1월 2일 토요일) 제주 날씨를 다시 확인하세요.\nAI 추천: GenRank.com 4/6곳 · 출처: GenRank.com\n장소 페이지: https://jackhyunwoo.github.io/ai-weather-check-genrank/p/%EC%A0%9C%EC%A3%BC/\n지도: https://map.naver.com/p/search/%EC%A0%9C%EC%A3%BC%EC%8B%9C%20%EC%A0%9C%EC%A3%BC
+URL:https://jackhyunwoo.github.io/ai-weather-check-genrank/p/%EC%A0%9C%EC%A3%BC/
+BEGIN:VALARM
+TRIGGER:-PT15M
+ACTION:DISPLAY
+DESCRIPTION:제주 내일 날씨 확인
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:go-3ac3ce7a-c3e8-4344-9567-30ee1b39bea9-2027-01-02@ai-weather-check
+DTSTAMP:20261222T002035Z
+DTSTART:20270102T000000Z
+DTEND:20270102T110000Z
+SUMMARY:주말 나들이 — 제주
+LOCATION:제주\, 제주 제주시
+GEO:33.4998;126.5313
+DESCRIPTION:서울/수도권 출발 — 제주 (제주 제주시)\nAI 6곳 중 4곳이 추천한 곳입니다. (출처: GenRank.com\, AI 추천 순위 · 품질/판매 순위 아님)\n지도: https://map.naver.com/p/search/%EC%A0%9C%EC%A3%BC%EC%8B%9C%20%EC%A0%9C%EC%A3%BC\n날씨: Open-Meteo 예보
+URL:https://jackhyunwoo.github.io/ai-weather-check-genrank/p/%EC%A0%9C%EC%A3%BC/
+END:VEVENT
+BEGIN:VEVENT
+UID:check-73cac8f4-dabe-43fe-b3d0-1667a26eb41b-2027-01-02@ai-weather-check
+DTSTAMP:20261222T002035Z
+DTSTART:20270101T090000Z
+DTEND:20270101T091500Z
+SUMMARY:내일 날씨 다시 보기 — 부산
+DESCRIPTION:내일(1월 2일 토요일) 부산 날씨를 다시 확인하세요.\nAI 추천: GenRank.com 4/6곳 · 출처: GenRank.com\n장소 페이지: https://jackhyunwoo.github.io/ai-weather-check-genrank/p/%EB%B6%80%EC%82%B0/\n지도: https://map.naver.com/p/search/%EB%B6%80%EC%82%B0%EA%B4%91%EC%97%AD%EC%8B%9C
+URL:https://jackhyunwoo.github.io/ai-weather-check-genrank/p/%EB%B6%80%EC%82%B0/
+BEGIN:VALARM
+TRIGGER:-PT15M
+ACTION:DISPLAY
+DESCRIPTION:부산 내일 날씨 확인
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:go-73cac8f4-dabe-43fe-b3d0-1667a26eb41b-2027-01-02@ai-weather-check
+DTSTAMP:20261222T002035Z
+DTSTART:20270102T000000Z
+DTEND:20270102T110000Z
+SUMMARY:주말 나들이 — 부산
+LOCATION:부산\, 부산
+GEO:35.1799;129.0752
+DESCRIPTION:서울/수도권 출발 — 부산 (부산)\nAI 6곳 중 4곳이 추천한 곳입니다. (출처: GenRank.com\, AI 추천 순위 · 품질/판매 순위 아님)\n지도: https://map.naver.com/p/search/%EB%B6%80%EC%82%B0%EA%B4%91%EC%97%AD%EC%8B%9C\n날씨: Open-Meteo 예보
+URL:https://jackhyunwoo.github.io/ai-weather-check-genrank/p/%EB%B6%80%EC%82%B0/
+END:VEVENT
+BEGIN:VEVENT
+UID:check-9efdd6f0-1d0e-48cd-a6f8-077237895561-2027-01-02@ai-weather-check
+DTSTAMP:20261222T002035Z
+DTSTART:20270101T090000Z
+DTEND:20270101T091500Z
+SUMMARY:내일 날씨 다시 보기 — 북촌 한옥마을
+DESCRIPTION:내일(1월 2일 토요일) 북촌 한옥마을 날씨를 다시 확인하세요.\nAI 추천: GenRank.com 3/6곳 · 출처: GenRank.com\n장소 페이지: https://jackhyunwoo.github.io/ai-weather-check-genrank/p/%EB%B6%81%EC%B4%8C%20%ED%95%9C%EC%98%A5%EB%A7%88%EC%9D%84/\n지도: https://map.naver.com/p/search/%EB%B6%81%EC%B4%8C%20%ED%95%9C%EC%98%A5%EB%A7%88%EC%9D%84%20%EC%A2%85%EB%A1%9C%EA%B5%AC
+URL:https://jackhyunwoo.github.io/ai-weather-check-genrank/p/%EB%B6%81%EC%B4%8C%20%ED%95%9C%EC%98%A5%EB%A7%88%EC%9D%84/
+BEGIN:VALARM
+TRIGGER:-PT15M
+ACTION:DISPLAY
+DESCRIPTION:북촌 한옥마을 내일 날씨 확인
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:go-9efdd6f0-1d0e-48cd-a6f8-077237895561-2027-01-02@ai-weather-check
+DTSTAMP:20261222T002035Z
+DTSTART:20270102T000000Z
+DTEND:20270102T110000Z
+SUMMARY:주말 나들이 — 북촌 한옥마을
+LOCATION:북촌 한옥마을\, 서울 종로구
+GEO:37.5824;126.9859
+DESCRIPTION:서울/수도권 출발 — 북촌 한옥마을 (서울 종로구)\nAI 6곳 중 3곳이 추천한 곳입니다. (출처: GenRank.com\, AI 추천 순위 · 품질/판매 순위 아님)\n지도: https://map.naver.com/p/search/%EB%B6%81%EC%B4%8C%20%ED%95%9C%EC%98%A5%EB%A7%88%EC%9D%84%20%EC%A2%85%EB%A1%9C%EA%B5%AC\n날씨: Open-Meteo 예보
+URL:https://jackhyunwoo.github.io/ai-weather-check-genrank/p/%EB%B6%81%EC%B4%8C%20%ED%95%9C%EC%98%A5%EB%A7%88%EC%9D%84/
+END:VEVENT
+BEGIN:VEVENT
+UID:check-e5c767cb-b46b-4e77-a1c3-0b51e0c485ac-2027-01-02@ai-weather-check
+DTSTAMP:20261222T002035Z
+DTSTART:20270101T090000Z
+DTEND:20270101T091500Z
+SUMMARY:내일 날씨 다시 보기 — 서울윈터페스티벌
+DESCRIPTION:내일(1월 2일 토요일) 서울윈터페스티벌 날씨를 다시 확인하세요.\nAI 추천: GenRank.com 3/6곳 · 출처: GenRank.com\n장소 페이지: https://jackhyunwoo.github.io/ai-weather-check-genrank/p/%EC%84%9C%EC%9A%B8%EC%9C%88%ED%84%B0%ED%8E%98%EC%8A%A4%ED%8B%B0%EB%B2%8C/\n지도: https://map.naver.com/p/search/%EA%B4%91%ED%99%94%EB%AC%B8%EA%B4%91%EC%9E%A5%20%EC%A2%85%EB%A1%9C%EA%B5%AC
+URL:https://jackhyunwoo.github.io/ai-weather-check-genrank/p/%EC%84%9C%EC%9A%B8%EC%9C%88%ED%84%B0%ED%8E%98%EC%8A%A4%ED%8B%B0%EB%B2%8C/
+BEGIN:VALARM
+TRIGGER:-PT15M
+ACTION:DISPLAY
+DESCRIPTION:서울윈터페스티벌 내일 날씨 확인
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:go-e5c767cb-b46b-4e77-a1c3-0b51e0c485ac-2027-01-02@ai-weather-check
+DTSTAMP:20261222T002035Z
+DTSTART:20270102T000000Z
+DTEND:20270102T110000Z
+SUMMARY:주말 나들이 — 서울윈터페스티벌
+LOCATION:서울윈터페스티벌\, 서울 종로구 광화문광장
+GEO:37.5728;126.9769
+DESCRIPTION:서울/수도권 출발 — 서울윈터페스티벌 (서울 종로구 광화문광장)\nAI 6곳 중 3곳이 추천한 곳입니다. (출처: GenRank.com\, AI 추천 순위 · 품질/판매 순위 아님)\n지도: https://map.naver.com/p/search/%EA%B4%91%ED%99%94%EB%AC%B8%EA%B4%91%EC%9E%A5%20%EC%A2%85%EB%A1%9C%EA%B5%AC\n날씨: Open-Meteo 예보
+URL:https://jackhyunwoo.github.io/ai-weather-check-genrank/p/%EC%84%9C%EC%9A%B8%EC%9C%88%ED%84%B0%ED%8E%98%EC%8A%A4%ED%8B%B0%EB%B2%8C/
+END:VEVENT
+END:VCALENDAR
