@@ -2,7 +2,19 @@
 
 **이번 주말, AI가 뽑은 1위에 비가 온다** — GenRank.com AI 추천 여행지·명소·축제를 Open-Meteo 이번 주말 예보와 겹쳐, 비·눈을 피할 수 있는 곳만 가려 주는 **주말 나들이 결정 보드**입니다.
 
-**금요일 18:00 퇴근길 지하철에서** “이번 주말 어디 가지?”를 정할 때 여는 화면입니다. AI 6곳이 만장일치로 뽑은 1위에 비·눈이 온다면 이번 주말 실제로 갈 수 있는 곳과 가장 앞선 대안을 첫 화면 숫자로 보여 주고, 결과 카드에서 바로 [토요일 9시 출발로 캘린더에 넣기]·[지도에서 길찾기]·[친구에게 공유]로 이어집니다. [금요일 18:00 알림 받기(.ics)]를 걸어 두면 퇴근길마다 다시 열게 되고, 매주 일요일 00:00 KST 새 측정 주로 판정과 발견을 다시 계산합니다.
+## 빠른 시작 (실행 방법)
+
+Node 20+ (ESM, 설치할 패키지 없음) · `docs/`에 결과물이 이미 들어 있어 빌드 없이도 바로 열 수 있습니다. 다시 만들 때는 저장소 루트에서 아래 5줄을 그대로 실행합니다.
+
+```bash
+export GENRANK_API_KEY=...               # GenRank.com API v2 키 (셸 환경변수로만 · 저장소에 커밋하지 않음)
+npm run snapshot                         # GenRank.com API v2 호출 17회 → data/snapshot.json
+npm run forecast                         # Open-Meteo 예보(키 없음) → data/forecast.json
+npm run build                            # 정적 사이트 재생성 → docs/ (GitHub Pages)
+npm run build:local && npm run preview   # 로컬 미리보기 → http://localhost:8787/
+```
+
+매주 일요일 00:00 UTC(09:00 KST) 자동 갱신은 [`.github/workflows/weekly.yml`](.github/workflows/weekly.yml)이 스냅샷 → 예보 → 빌드 → 커밋·푸시까지 실행합니다. 선택 옵션·키 준비·디렉터리 설명은 아래 [실행 방법](#실행-방법) · [주간 갱신](#주간-갱신).
 
 **휴대폰 먼저 (390×844)** — 실제 배포 페이지를 iPhone 계열 뷰포트 390×844(deviceScaleFactor 2)로 캡처했습니다. 홈·장소 상세·빈 결과 3장 모두 가로 넘침 0, 실측 `document.documentElement.scrollWidth = clientWidth = 390`입니다. 680px 이하에서 필터 칩은 한 줄 가로 스크롤, 카드는 2열(순위 | 내용) + 토·일 예보 스트립, 필터 칩(.seg)·버튼(.btn-ics)·출발지 선택은 최소 높이 44px입니다.
 
@@ -11,6 +23,8 @@
   <img src="screenshots/mobile-place.png" width="250" alt="휴대폰 390×844 장소 상세 — 주왕산">
   <img src="screenshots/empty-state.png" width="250" alt="휴대폰 390×844 빈 결과 화면 — 이 조건에 맞는 곳이 없어요">
 </p>
+
+**금요일 18:00 퇴근길 지하철에서** “이번 주말 어디 가지?”를 정할 때 여는 화면입니다. AI 6곳이 만장일치로 뽑은 1위에 비·눈이 온다면 이번 주말 실제로 갈 수 있는 곳과 가장 앞선 대안을 첫 화면 숫자로 보여 주고, 결과 카드에서 바로 [토요일 9시 출발로 캘린더에 넣기]·[지도에서 길찾기]·[친구에게 공유]로 이어집니다. [금요일 18:00 알림 받기(.ics)]를 걸어 두면 퇴근길마다 다시 열게 되고, 매주 일요일 00:00 KST 새 측정 주로 판정과 발견을 다시 계산합니다.
 
 - 라이브: <https://jackhyunwoo.github.io/ai-weather-check-genrank/> · 휴대폰 화면 모음 3장과 반응형 규칙: <https://jackhyunwoo.github.io/ai-weather-check-genrank/mobile/>
 - 시연 영상(YouTube · 1분 35초 · 1080p): <https://www.youtube.com/watch?v=nqNAEnAFxUg>
@@ -75,7 +89,7 @@
 - **히어로(첫 화면)**: **[갈 곳 4곳 한 번에 .ics로 받기]**(이번 주말 갈 수 있는 곳 전부를 한 파일로) · **[금요일 18:00 알림 받기 (.ics)]**(매주 금요일 18:00 KST “이번 주말 날씨 다시 보기”, 8주 반복) · “다시 올 날 2026-12-27 00:00 KST · 전주(2026-51주) 대비 카테고리 순위 변동 12곳(▲6 ▼6)”
 - **결과 카드 첫 줄 — 바로 할 일**: **[토요일 9시 출발로 캘린더에 넣기 (.ics)]** — 금요일 18:00 “내일 날씨 다시 보기” 알림 + 토요일 09:00 출발 일정 2개 이벤트 · **[지도에서 길찾기]** · **[친구에게 공유(링크 복사)]**
 - **카드 둘째 줄**: **GenRank.com에서 보기** · **지도**(네이버·카카오·Google) · **자세히 →**(장소 상세 페이지)
-- **숫자 옆 원문 링크**: “AI 6곳 중 6곳 추천” 바로 옆에 **GenRank.com 질문 5개 원문 ↗** · **GenRank.com ‘산 및 등산로’ 카테고리 원문 ↗**, 카드 하단에 카테고리 순위·질문 원문 링크, 장소·질문·카테고리 표의 모든 숫자 줄에 **GenRank.com 원문 ↗**, 히어로 근거 줄에 **GenRank.com 2026-52주 ↗** 링크
+- **숫자 옆 원문 링크**: “AI 6곳 중 6곳 추천” 바로 옆에 **GenRank.com 질문 “단풍 구경하기 좋은 산 추천해 줘” 원문 ↗** · **GenRank.com ‘산 및 등산로’ 카테고리 원문 ↗**, 카드 하단에 카테고리 순위·질문 원문 링크, 장소·질문·카테고리 표의 모든 숫자 줄에 **GenRank.com 원문 ↗**, 히어로 근거 줄에 **GenRank.com 2026-52주 ↗** 링크
 
 ---
 
@@ -99,6 +113,20 @@
 - 스냅샷에는 **이 서비스가 화면에 보여 주는 필드만** 저장합니다(질문당 상위 15개체, 카테고리 상위 20곳). GenRank 지수 전체를 다시 배포하지 않습니다.
 - 화면 곳곳에 `출처: GenRank.com` · 측정 주(`2026-52주` · `2026-12-20`) · 방법론 v7.2를 표시하고, 카드·표·상세의 모든 데이터 옆에 GenRank.com의 장소(`/ko-kr/e/{slug}`)·질문(`/ko-kr/q/{slug}`)·카테고리(`/ko-kr/c/{key}`) 페이지로 가는 **눈에 보이는 링크**("GenRank.com 원문 ↗" — 카드의 "AI 6곳 중 N곳 추천" 숫자 옆 질문·카테고리 원문 링크, 장소 페이지 AI별 표·질문별 표·카테고리 표·질문 페이지 표의 각 숫자 줄, 히어로 근거 줄의 `GenRank.com 2026-52주 ↗`)를 둡니다.
 - **AI 추천 순위는 품질·판매·인기 순위가 아니며**, GenRank.com이 이 서비스를 보증하지 않습니다.
+
+### GenRank.com 원문 링크 실제 확인 (2026-12-21)
+
+화면의 모든 원문 링크는 위 세 가지 주소 형식 그대로이며, 직접 열어 200과 페이지 제목·내용까지 확인했습니다. 카테고리 4개는 전부, 질문은 카테고리 페이지의 질문 목록 링크와 대조, 장소는 대표 표본을 직접 열어 200과 이름 일치를 봤습니다.
+
+| 종류 | 링크 예 (누르면 GenRank.com 원문) | 확인 |
+| --- | --- | --- |
+| 카테고리 (`/ko-kr/c/{key}`) | [관광 명소](https://www.genrank.com/ko-kr/c/places-travel-attractions) · [산 및 등산로](https://www.genrank.com/ko-kr/c/places-travel-mountains) · [국립공원](https://www.genrank.com/ko-kr/c/places-travel-parks) · [문화 이벤트](https://www.genrank.com/ko-kr/c/events-cultural) | **4/4 · 200**, 제목 `… GenRank.com 순위` |
+| 질문 (`/ko-kr/q/{slug}`) | [등산하기 가장 좋은 산은 어디인가?](https://www.genrank.com/ko-kr/q/mountains-hiking-ko) · [단풍 구경하기 좋은 산 추천해 줘](https://www.genrank.com/ko-kr/q/travel-mountains-best-general) · [요즘 볼 만한 전시회 추천해 줘](https://www.genrank.com/ko-kr/q/cultural-best-general-6) · [국내 관광 명소 추천해 줘](https://www.genrank.com/ko-kr/q/travel-attractions-best-general) · [가족이 가기 좋은 명소는?](https://www.genrank.com/ko-kr/q/attractions-families-ko) | 표본 5개 **200**, 제목이 질문 문장과 일치. 질문 16개 slug 전부가 해당 카테고리 페이지의 “이 지수에 들어가는 질문” 목록에 링크되어 있음 |
+| 장소 (`/ko-kr/e/{slug}`) | [설악산](https://www.genrank.com/ko-kr/e/%EC%84%A4%EC%95%85%EC%82%B0) · [강릉](https://www.genrank.com/ko-kr/e/%EA%B0%95%EB%A6%89) · [북촌 한옥마을](https://www.genrank.com/ko-kr/e/%EB%B6%81%EC%B4%8C-%ED%95%9C%EC%98%A5%EB%A7%88%EC%9D%84) · [N서울타워](https://www.genrank.com/ko-kr/e/n%EC%84%9C%EC%9A%B8%ED%83%80%EC%9B%8C) · [더서울라이티움](https://www.genrank.com/ko-kr/e/%EB%8D%94%EC%84%9C%EC%9A%B8%EB%9D%BC%EC%9D%B4%ED%8B%B0%EC%9B%80) | 직접 연 표본 7곳 모두 **200**, 제목 `장소명: GenRank.com 순위` 일치. 26곳 slug 전부 GenRank.com API v2가 돌려준 entity slug |
+| 지수 홈 (히어로 `GenRank.com 2026-52주 ↗`) | [GenRank.com 한국어 지수](https://www.genrank.com/ko-kr) | **200** · 2026-52 에디션 |
+
+- `강릉` · `북촌 한옥마을`은 카테고리 순위 20위 밖이라 카드에 순위 숫자가 없고 테마의 카테고리(`places-travel-attractions` 관광 명소)로 링크합니다 — 두 장소의 GenRank 페이지에 실제로 그 카테고리가 들어 있는 것을 확인했습니다.
+- 실내 대안 중 카테고리 순위가 없는 3곳(`서울시립미술관 본관` · `더서울라이티움` · `국립현대미술관 서울`)은 선정 기준 질문 `요즘 볼 만한 전시회 추천해 줘`가 속한 **`events-cultural`(문화 이벤트)** 카테고리로 링크합니다(세 장소 모두 해당 카테고리에 속함).
 
 
 ### API 호출 코드 (`scripts/fetch-snapshot.mjs`)
@@ -133,7 +161,7 @@ const GENRANK_WEB = 'https://www.genrank.com/ko-kr';
 ```bash
 # 1) 키 준비 — 저장소에 커밋하지 않습니다
 cp .env.example .env.local
-#   .env.local 에 GENRANK_API_KEY=... 를 적거나, 셸에서 export GENRANK_API_KEY=...
+#   .env.local 에 GENRANK_API_KEY=... 를 적은 뒤 셸로 불러오거나(set -a; . ./.env.local; set +a), 셸에서 직접 export GENRANK_API_KEY=...
 
 # 2) GenRank 스냅샷 받기 (API 호출 17회 · 30/분 제한 준수 · 2.3초 간격)
 GENRANK_API_KEY=... npm run snapshot
@@ -157,7 +185,7 @@ npm run preview       # → http://localhost:8787/
 ### 주간 갱신
 
 - GenRank 한국어 지수는 **일요일 00:00 KST**에 시작하는 주 단위로 갱신됩니다. `npm run snapshot`은 첫 호출로 `/runs?weeks=2`를 읽어 최신 `completed` run의 `week_start`·방법론 버전을 스냅샷에 기록하고, 그 주의 응답을 다시 읽어 `data/snapshot.json`을 통째로 갱신합니다. 이어서 `npm run build`를 돌리면 히어로·카드·해설 문구·방법론 표기가 새 측정 주로 바뀝니다.
-- 자동 갱신은 **`.github/workflows/weekly.yml`**에 들어 있습니다. 저장소 Secrets에 `GENRANK_API_KEY`를 넣으면 매주 일요일 09:00 KST(`0 0 * * 0` UTC)에 스냅샷 → 예보 → 빌드 → 커밋·푸시를 자동 실행하고, Actions 탭의 `workflow_dispatch`로 수동 실행도 됩니다. 상단 바 배지에 “매주 일요일 00:00 KST 새 측정 · 이번 주 2026-52주 · 다음 갱신 2026-12-27”이 표시되고, 카드마다 “전주 대비 ▲/▼”가 붙습니다.
+- 자동 갱신은 **[`.github/workflows/weekly.yml`](.github/workflows/weekly.yml)**에 들어 있습니다. 저장소 Secrets에 `GENRANK_API_KEY`를 넣으면 매주 일요일 09:00 KST(`0 0 * * 0` UTC)에 스냅샷 → 예보 → 빌드 → 커밋·푸시를 자동 실행하고, Actions 탭의 `workflow_dispatch`로 수동 실행도 됩니다. 상단 바 배지에 “매주 일요일 00:00 KST 새 측정 · 이번 주 2026-52주 · 다음 갱신 2026-12-27”이 표시되고, 카드마다 “전주 대비 ▲/▼”가 붙습니다. (요약은 맨 위 [빠른 시작](#빠른-시작-실행-방법)에도 있습니다.)
 
 ```yaml
 # .github/workflows/weekly.yml

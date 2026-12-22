@@ -11,12 +11,14 @@ import {
   shortDateKo,
 } from './core.js';
 
-/* Theme → GenRank category, used when a place has no category_ranks entry of its own (e.g. 강릉, 북촌 한옥마을). */
+/* Theme → GenRank category, used when a place has no category_ranks entry of its own (e.g. 강릉, 북촌 한옥마을).
+   Indoor places without a category rank were picked from the question “요즘 볼 만한 전시회 추천해 줘”,
+   which belongs to events-cultural (문화 이벤트) — all three are listed in that category on GenRank. */
 const THEME_CAT = {
   attraction: { key: 'places-travel-attractions', name: '관광 명소' },
   mountain: { key: 'places-travel-mountains', name: '산 및 등산로' },
   festival: { key: 'events-cultural', name: '문화 이벤트' },
-  indoor: { key: 'places-travel-attractions', name: '관광 명소' },
+  indoor: { key: 'events-cultural', name: '문화 이벤트' },
 };
 
 /* Hand-drawn style line pictograms (no emoji) */
@@ -119,7 +121,7 @@ export function cardHtml(place, ctx) {
     catLine = `<p class="card-cat"><a href="${genrankCategoryUrl(cat.category_key)}" target="_blank" rel="noopener">GenRank.com ‘${escapeHtml(cat.category_name)}’ 카테고리 ${cat.rank}위 원문 ↗</a> · 점수 ${cat.score}${delta}${q ? ` · <a href="${genrankQuestionUrl(q.slug)}" target="_blank" rel="noopener">GenRank.com 질문 “${escapeHtml(q.text)}” 원문 ↗</a>` : ''}</p>`;
   }
   const consensusSrc = [
-    q ? `<a href="${genrankQuestionUrl(q.slug)}" target="_blank" rel="noopener">GenRank.com 질문 ${place.questions_count}개 원문 ↗</a>` : '',
+    q ? `<a href="${genrankQuestionUrl(q.slug)}" target="_blank" rel="noopener">GenRank.com 질문 “${escapeHtml(q.text)}” 원문 ↗</a>` : '',
     cat || THEME_CAT[place.theme]
       ? `<a href="${genrankCategoryUrl(cat ? cat.category_key : THEME_CAT[place.theme].key)}" target="_blank" rel="noopener">GenRank.com ‘${escapeHtml(cat ? cat.category_name : THEME_CAT[place.theme].name)}’ 카테고리 원문 ↗</a>`
       : '',
