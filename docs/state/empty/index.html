@@ -30,7 +30,7 @@
 <div class="topbar">
   <div class="wrap">
     <span><a href="/ai-weather-check-genrank/">AI 만장일치의 배신</a> · <span>HW Dev</span></span>
-    <span class="tb-right"><span class="tb-badge" title="GenRank 한국어 지수는 일요일 00:00 KST에 새 주로 바뀝니다">매주 일요일 00:00 KST 새 측정 · 이번 주 2026-52주 · 다음 갱신 2026-12-27</span> · 측정 2026-12-20 · 방법론 v7.2</span>
+    <span class="tb-right"><span class="tb-badge" title="GenRank 한국어 지수는 일요일 00:00 KST에 새 주로 바뀌니다">매주 일요일 00:00 KST 새 측정 · 이번 주 2026-52주 · 다음 갱신 2026-12-27</span><span class="tb-detail"> · 측정 2026-12-20 · 방법론 v7.2</span></span>
   </div>
 </div>
 
@@ -38,8 +38,8 @@
   <div class="wrap">
     <a class="brand" href="/ai-weather-check-genrank/">AI 만장일치의 <span class="brand-hl">배신</span></a>
     <div class="masthead-side">
-      <div class="masthead-kicker">AI 합의 검증 주간 리포트</div>
-      <p class="masthead-tag">6곳이 다 1위라던 8곳, 이번 주말 갈 수 있는 곳은 1곳</p>
+      <div class="masthead-kicker">주말 판정 보드 · AI 추천 × 날씨 × 개장일</div>
+      <p class="masthead-tag">AI 6곳 추천 20곳 → 이번 주말 갈 수 있음 5 · 보류 6 · 불가 9</p>
     </div>
   </div>
 </header>
@@ -51,25 +51,25 @@
     <h1 class="page-title">빈 결과 화면 <span class="state-tag">0곳</span></h1>
     <p class="page-lead">필터 결과가 0곳일 때 <code>#board</code>에 들어가는 화면입니다. 문구·대안 칩·버튼은 라이브 앱과 같은 <code>src/lib/messages.js</code>(<code>emptyStateHtml()</code>)에서 이 페이지와 라이브 앱이 함께 씁니다.</p>
     <div class="chips">
-      <a class="chip solid" href="/ai-weather-check-genrank/?theme=mountain&amp;wx=clear">라이브에서 재현: ?theme=mountain&amp;wx=clear →</a>
+      <a class="chip solid" href="/ai-weather-check-genrank/?status=go&amp;dist=60">라이브에서 재현: ?status=go&amp;dist=60 →</a>
       <a class="chip solid" href="/ai-weather-check-genrank/state/empty/">빈 결과</a><a class="chip" href="/ai-weather-check-genrank/state/loading/">느린 응답</a><a class="chip" href="/ai-weather-check-genrank/state/error/">API 오류</a>
     </div>
   </div>
 </section>
 <div class="wrap-narrow">
   <section class="section">
-    <h2>이 화면이 나오는 조건 <small>이번 주말 12.26–27 · 테마 산·국립공원 × 날씨 맑음만</small></h2>
+    <h2>이 화면이 나오는 조건 <small>이번 주말 12.26–27 · 주말 판정 갈 수 있음 × 이동 60km 이내(서울 출발)</small></h2>
     <div class="state-ctx">
       <span class="seg on">이번 주말 <small>12.26–27</small></span>
-      <span class="seg on">맑음만</span>
-      <span class="seg on">산·국립공원</span>
+      <span class="seg on">갈 수 있음</span>
+      <span class="seg on">이동 60km 이내</span>
       <span class="seg">결과 0곳</span>
     </div>
     <div class="board state-demo-board" id="board">
     <div class="empty" id="empty-state">
       <h3>이 조건에 맞는 곳이 없어요</h3>
-      <p>주말 내내 맑은 곳만 고르면 후보가 없습니다. 대신 이번 주말 비·눈이 없는 곳은 이렇습니다.</p>
-      <div class="chips"><a class="chip" href="/ai-weather-check-genrank/p/%EC%A3%BC%EC%99%95%EC%82%B0/">주왕산</a><a class="chip" href="/ai-weather-check-genrank/p/%EA%B2%BD%EC%A3%BC/">경주</a><a class="chip" href="/ai-weather-check-genrank/p/%ED%95%B4%EC%9A%B4%EB%8C%80%20%EB%B9%9B%EC%B6%95%EC%A0%9C/">해운대 빛축제</a><a class="chip" href="/ai-weather-check-genrank/p/%EB%B6%80%EC%82%B0/">부산</a></div>
+      <p>주말 내내 맑은 곳만 고르면 후보가 없습니다. 대신 이번 주말 갈 수 있는 곳은 이렇습니다.</p>
+      <div class="chips"><a class="chip" href="/ai-weather-check-genrank/p/%EC%A3%BC%EC%99%95%EC%82%B0/">주왕산</a><a class="chip" href="/ai-weather-check-genrank/p/%EA%B0%95%EB%A6%89/">강릉</a><a class="chip" href="/ai-weather-check-genrank/p/%EA%B2%BD%EC%A3%BC/">경주</a><a class="chip" href="/ai-weather-check-genrank/p/%ED%95%B4%EC%9A%B4%EB%8C%80%20%EB%B9%9B%EC%B6%95%EC%A0%9C/">해운대 빛축제</a></div>
       <div class="empty-actions">
         <button type="button" class="btn-ics" data-empty-reset="1">필터 초기화</button>
         <button type="button" class="btn-ics" data-empty-indoor="1">⌂ 실내 대안 보기</button>

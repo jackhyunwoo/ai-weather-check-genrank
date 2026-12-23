@@ -13,7 +13,7 @@ export const STATE_MSG = {
   emptyTitle: '이 조건에 맞는 곳이 없어요',
   emptyLeadClear: '주말 내내 맑은 곳만 고르면 후보가 없습니다.',
   emptyLeadGeneric: '선택한 조건을 모두 만족하는 곳이 없습니다.',
-  emptyLeadAlt: '대신 이번 주말 비·눈이 없는 곳은 이렇습니다.',
+  emptyLeadAlt: '대신 이번 주말 갈 수 있는 곳은 이렇습니다.',
   emptyReset: '필터 초기화',
   emptyIndoor: '⌂ 실내 대안 보기',
 

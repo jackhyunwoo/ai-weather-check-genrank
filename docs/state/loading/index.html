@@ -30,7 +30,7 @@
 <div class="topbar">
   <div class="wrap">
     <span><a href="/ai-weather-check-genrank/">AI 만장일치의 배신</a> · <span>HW Dev</span></span>
-    <span class="tb-right"><span class="tb-badge" title="GenRank 한국어 지수는 일요일 00:00 KST에 새 주로 바뀝니다">매주 일요일 00:00 KST 새 측정 · 이번 주 2026-52주 · 다음 갱신 2026-12-27</span> · 측정 2026-12-20 · 방법론 v7.2</span>
+    <span class="tb-right"><span class="tb-badge" title="GenRank 한국어 지수는 일요일 00:00 KST에 새 주로 바뀌니다">매주 일요일 00:00 KST 새 측정 · 이번 주 2026-52주 · 다음 갱신 2026-12-27</span><span class="tb-detail"> · 측정 2026-12-20 · 방법론 v7.2</span></span>
   </div>
 </div>
 
@@ -38,8 +38,8 @@
   <div class="wrap">
     <a class="brand" href="/ai-weather-check-genrank/">AI 만장일치의 <span class="brand-hl">배신</span></a>
     <div class="masthead-side">
-      <div class="masthead-kicker">AI 합의 검증 주간 리포트</div>
-      <p class="masthead-tag">6곳이 다 1위라던 8곳, 이번 주말 갈 수 있는 곳은 1곳</p>
+      <div class="masthead-kicker">주말 판정 보드 · AI 추천 × 날씨 × 개장일</div>
+      <p class="masthead-tag">AI 6곳 추천 20곳 → 이번 주말 갈 수 있음 5 · 보류 6 · 불가 9</p>
     </div>
   </div>
 </header>
@@ -56,18 +56,19 @@
 <div class="wrap-narrow">
   <section class="section">
     <h2>① 실시간 예보 갱신 중 <small>빌드 시점 예보를 먼저 보여 주는 동안</small></h2>
-    <div id="wx-notice" aria-live="polite"><div class="notice"><span>Open-Meteo 실시간 예보로 갱신 중… 지금은 빌드 시점(08:35 KST) 예보를 보여드리고 있습니다.</span></div></div>
+    <div id="wx-notice" aria-live="polite"><div class="notice"><span>Open-Meteo 실시간 예보로 갱신 중… 지금은 빌드 시점(06:33 KST) 예보를 보여드리고 있습니다.</span></div></div>
     <p class="tbl-note">라이브 앱의 <code>loadWeather()</code>가 <code>weather.refreshing = true</code>일 때 <code>renderWeatherNotice()</code>가 이 문구를 넣습니다. 예보 카드는 빌드 시점 값으로 이미 채워져 있습니다.</p>
   </section>
   <section class="section">
     <h2>② 예보가 아직 하나도 없을 때 <small>첫 로딩 · 카드 자리 표시</small></h2>
     <div id="wx-notice-2" aria-live="polite"><div class="notice"><span>Open-Meteo에서 이번 주말 예보를 불러오는 중입니다…</span></div></div>
     <div class="state-card-sample">
-<article class="card" data-id="설악산" data-theme="mountain" data-ai-rank="1">
+<article class="card" data-id="설악산" data-theme="mountain" data-ai-rank="1" data-status="">
   <div class="card-rank"><span class="rank-no">01</span><span class="rank-lab">AI 추천</span></div>
   <div class="card-main">
     <div class="card-head">
       <h3 class="card-name"><a href="/ai-weather-check-genrank/p/%EC%84%A4%EC%95%85%EC%82%B0/">설악산</a></h3>
+      
       <span class="card-region">강원 속초·양양·인제</span>
     </div>
     <p class="card-blurb">대청봉과 울산바위, 권금성 케이블카. 등산·단풍·겨울 눈꽃 산행 질문에 모두 오릅니다.</p>

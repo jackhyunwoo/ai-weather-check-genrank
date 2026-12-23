@@ -30,7 +30,7 @@
 <div class="topbar">
   <div class="wrap">
     <span><a href="/ai-weather-check-genrank/">AI 만장일치의 배신</a> · <span>HW Dev</span></span>
-    <span class="tb-right"><span class="tb-badge" title="GenRank 한국어 지수는 일요일 00:00 KST에 새 주로 바뀝니다">매주 일요일 00:00 KST 새 측정 · 이번 주 2026-52주 · 다음 갱신 2026-12-27</span> · 측정 2026-12-20 · 방법론 v7.2</span>
+    <span class="tb-right"><span class="tb-badge" title="GenRank 한국어 지수는 일요일 00:00 KST에 새 주로 바뀌니다">매주 일요일 00:00 KST 새 측정 · 이번 주 2026-52주 · 다음 갱신 2026-12-27</span><span class="tb-detail"> · 측정 2026-12-20 · 방법론 v7.2</span></span>
   </div>
 </div>
 
@@ -38,8 +38,8 @@
   <div class="wrap">
     <a class="brand" href="/ai-weather-check-genrank/">AI 만장일치의 <span class="brand-hl">배신</span></a>
     <div class="masthead-side">
-      <div class="masthead-kicker">AI 합의 검증 주간 리포트</div>
-      <p class="masthead-tag">6곳이 다 1위라던 8곳, 이번 주말 갈 수 있는 곳은 1곳</p>
+      <div class="masthead-kicker">주말 판정 보드 · AI 추천 × 날씨 × 개장일</div>
+      <p class="masthead-tag">AI 6곳 추천 20곳 → 이번 주말 갈 수 있음 5 · 보류 6 · 불가 9</p>
     </div>
   </div>
 </header>
@@ -56,13 +56,14 @@
 <div class="wrap-narrow">
   <section class="section">
     <h2>① 실시간 예보만 실패 <small>빌드 시점 예보 유지 + [다시 시도]</small></h2>
-    <div id="wx-notice" aria-live="polite"><div class="notice err"><span>실시간 예보를 불러오지 못했어요 (9초 초과). 08:35 KST 기준 빌드 시점 예보로 보여드립니다.</span><button type="button" class="btn-ics" id="wx-retry">다시 시도</button></div></div>
+    <div id="wx-notice" aria-live="polite"><div class="notice err"><span>실시간 예보를 불러오지 못했어요 (9초 초과). 06:33 KST 기준 빌드 시점 예보로 보여드립니다.</span><button type="button" class="btn-ics" id="wx-retry">다시 시도</button></div></div>
     <div class="state-card-sample">
-<article class="card tone-precip" data-id="설악산" data-theme="mountain" data-ai-rank="1">
+<article class="card tone-precip" data-id="설악산" data-theme="mountain" data-ai-rank="1" data-status="no">
   <div class="card-rank"><span class="rank-no">01</span><span class="rank-lab">AI 추천</span></div>
   <div class="card-main">
     <div class="card-head">
       <h3 class="card-name"><a href="/ai-weather-check-genrank/p/%EC%84%A4%EC%95%85%EC%82%B0/">설악산</a></h3>
+      <span class="vbadge vb-no" title="불가 · 비·눈 · 한파 — 토 한파 · 일 눈"><b>불가 · 비·눈 · 한파</b><span class="vb-d">토 한파 · 일 눈</span></span>
       <span class="card-region">강원 속초·양양·인제</span>
     </div>
     <p class="card-blurb">대청봉과 울산바위, 권금성 케이블카. 등산·단풍·겨울 눈꽃 산행 질문에 모두 오릅니다.</p>
@@ -94,29 +95,29 @@
   <div class="card-wx" data-wx="설악산">
     
     <div class="wx-days">
-      <div class="wxd wx-rain">
+      <div class="wxd wx-clear">
         <span class="wxd-day">토 12.26</span>
-        <span class="wxd-ico"><svg class="wx-ico wx-ico-rain" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.8 14.8h10.6a3.5 3.5 0 0 0 .4-7 4.9 4.9 0 0 0-9.3-1.7 3.9 3.9 0 0 0-1.7 8.7z"/><path d="M8.6 17.6l-1 2.9M12.2 17.6l-1 2.9M15.8 17.6l-1 2.9"/></svg></span>
-        <span class="wxd-temp">-25°<i>/</i>-18°</span>
-        <span class="wxd-rain">강수 17% · 0.3mm</span>
+        <span class="wxd-ico"><svg class="wx-ico wx-ico-clear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.6M12 18.8v2.6M2.6 12h2.6M18.8 12h2.6M5.4 5.4l1.8 1.8M16.8 16.8l1.8 1.8M18.6 5.4l-1.8 1.8M7.2 16.8l-1.8 1.8"/></svg></span>
+        <span class="wxd-temp">-24°<i>/</i>-19°</span>
+        <span class="wxd-rain">강수 0%</span>
         <span class="wxd-wind">바람 18km/h</span>
       </div>
       <div class="wxd wx-snow">
         <span class="wxd-day">일 12.27</span>
         <span class="wxd-ico"><svg class="wx-ico wx-ico-snow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.8 14.4h10.6a3.5 3.5 0 0 0 .4-7 4.9 4.9 0 0 0-9.3-1.7 3.9 3.9 0 0 0-1.7 8.7z"/><path d="M9 18.4v3M7.6 19.2l2.8 1.4M10.4 19.2l-2.8 1.4M15 18.4v3M13.6 19.2l2.8 1.4M16.4 19.2l-2.8 1.4"/></svg></span>
-        <span class="wxd-temp">-27°<i>/</i>-14°</span>
-        <span class="wxd-rain">강수 3% · 0.9mm</span>
-        <span class="wxd-wind">바람 25km/h</span>
+        <span class="wxd-temp">-26°<i>/</i>-13°</span>
+        <span class="wxd-rain">강수 12% · 0.5mm</span>
+        <span class="wxd-wind">바람 23km/h</span>
       </div></div>
     <div class="wx-verdict-row">
-      <span class="stamp tone-precip">비·눈</span>
-      <span class="wx-detail">토 비 · 일 눈 · 한파 -27°C</span>
+      <span class="stamp tone-precip">일 눈</span>
+      <span class="wx-detail">토 맑음 · 일 눈 · 한파 -26°C</span>
     </div>
     
     <p class="wx-dist">서울에서 직선 144km</p>
   </div>
 </article></div>
-    <p class="tbl-note">위 설악산 카드의 토·일 예보는 빌드 시점(2026-12-22 08:35 KST) 예보로 그대로 남아 있습니다. 라이브 앱의 <code>loadWeather()</code>는 9초 <code>AbortController</code> 타임아웃 뒤 <code>catch</code>에서 <code>liveFailed = true</code>로 두고 이 배너만 띄웁니다.</p>
+    <p class="tbl-note">위 설악산 카드의 토·일 예보는 빌드 시점(2026-12-24 06:33 KST) 예보로 그대로 남아 있습니다. 라이브 앱의 <code>loadWeather()</code>는 9초 <code>AbortController</code> 타임아웃 뒤 <code>catch</code>에서 <code>liveFailed = true</code>로 두고 이 배너만 띄웁니다.</p>
   </section>
   <section class="section">
     <h2>② 빌드 시점 예보도 없을 때 <small>첫 방문에서 바로 실패</small></h2>

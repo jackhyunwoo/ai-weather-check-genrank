@@ -9,6 +9,7 @@ import {
   DOW_KO,
   dowOf,
   shortDateKo,
+  statusFor,
 } from './core.js';
 
 /* Theme → GenRank category, used when a place has no category_ranks entry of its own (e.g. 강릉, 북촌 한옥마을).
@@ -105,6 +106,10 @@ export function cardHtml(place, ctx) {
   const wxBody = wx
     ? wxBlockHtml(place, wx)
     : `<div class="wx-loading"><span>예보 불러오는 중…</span></div>`;
+  const st = wx ? statusFor(place, wx.days, wx.open) : null;
+  const statusBadge = st
+    ? `<span class="vbadge vb-${st.key}" title="${escapeHtml(`${st.label}${st.detail ? ` — ${st.detail}` : ''}`)}"><b>${escapeHtml(st.label)}</b>${st.detail ? `<span class="vb-d">${escapeHtml(st.detail)}</span>` : ''}</span>`
+    : '';
 
   const cat = place.category_ranks && place.category_ranks[0];
   const q = (place.by_question || [])[0];
@@ -128,11 +133,12 @@ export function cardHtml(place, ctx) {
   ].filter(Boolean).join('');
 
   return `
-<article class="card${wx ? ` tone-${wx.verdict.tone}` : ''}" data-id="${escapeHtml(place.id)}" data-theme="${escapeHtml(place.theme)}" data-ai-rank="${rank || ''}">
+<article class="card${wx ? ` tone-${wx.verdict.tone}` : ''}" data-id="${escapeHtml(place.id)}" data-theme="${escapeHtml(place.theme)}" data-ai-rank="${rank || ''}" data-status="${st ? st.key : ''}">
   <div class="card-rank">${rankHtml}</div>
   <div class="card-main">
     <div class="card-head">
       <h3 class="card-name"><a href="${base}p/${encodeURIComponent(place.id)}/">${escapeHtml(place.name)}</a></h3>
+      ${statusBadge}
       <span class="card-region">${escapeHtml(place.region)}</span>
     </div>
     <p class="card-blurb">${escapeHtml(place.blurb)}</p>

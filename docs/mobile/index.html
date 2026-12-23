@@ -4,18 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>휴대폰 화면 모음 (390×844) — AI 만장일치의 배신</title>
-<meta name="description" content="휴대폰 390×844 실제 화면 3장(홈·장소 상세·빈 결과)과 반응형 규칙 — 가로 넘침 0, 필터 칩 가로 스크롤, 카드 2열.">
+<meta name="description" content="휴대폰 390×844 실제 화면 3장(홈·장소 상세·빈 결과)과 반응형 규칙 — 가로 넘침 0, 필터 칩 줄바꿈, 카드 2열, 탭 영역 44px.">
 <link rel="canonical" href="https://jackhyunwoo.github.io/ai-weather-check-genrank/mobile/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AI 만장일치의 배신">
 <meta property="og:title" content="휴대폰 화면 모음 (390×844) — AI 만장일치의 배신">
-<meta property="og:description" content="휴대폰 390×844 실제 화면 3장(홈·장소 상세·빈 결과)과 반응형 규칙 — 가로 넘침 0, 필터 칩 가로 스크롤, 카드 2열.">
+<meta property="og:description" content="휴대폰 390×844 실제 화면 3장(홈·장소 상세·빈 결과)과 반응형 규칙 — 가로 넘침 0, 필터 칩 줄바꿈, 카드 2열, 탭 영역 44px.">
 <meta property="og:image" content="https://jackhyunwoo.github.io/ai-weather-check-genrank/og/home.png">
 <meta property="og:url" content="https://jackhyunwoo.github.io/ai-weather-check-genrank/mobile/">
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="휴대폰 화면 모음 (390×844) — AI 만장일치의 배신">
-<meta name="twitter:description" content="휴대폰 390×844 실제 화면 3장(홈·장소 상세·빈 결과)과 반응형 규칙 — 가로 넘침 0, 필터 칩 가로 스크롤, 카드 2열.">
+<meta name="twitter:description" content="휴대폰 390×844 실제 화면 3장(홈·장소 상세·빈 결과)과 반응형 규칙 — 가로 넘침 0, 필터 칩 줄바꿈, 카드 2열, 탭 영역 44px.">
 <meta name="twitter:image" content="https://jackhyunwoo.github.io/ai-weather-check-genrank/og/home.png">
 <meta name="theme-color" content="#f2ede1">
 <link rel="icon" type="image/svg+xml" href="/ai-weather-check-genrank/favicon.svg">
@@ -30,7 +30,7 @@
 <div class="topbar">
   <div class="wrap">
     <span><a href="/ai-weather-check-genrank/">AI 만장일치의 배신</a> · <span>HW Dev</span></span>
-    <span class="tb-right"><span class="tb-badge" title="GenRank 한국어 지수는 일요일 00:00 KST에 새 주로 바뀝니다">매주 일요일 00:00 KST 새 측정 · 이번 주 2026-52주 · 다음 갱신 2026-12-27</span> · 측정 2026-12-20 · 방법론 v7.2</span>
+    <span class="tb-right"><span class="tb-badge" title="GenRank 한국어 지수는 일요일 00:00 KST에 새 주로 바뀌니다">매주 일요일 00:00 KST 새 측정 · 이번 주 2026-52주 · 다음 갱신 2026-12-27</span><span class="tb-detail"> · 측정 2026-12-20 · 방법론 v7.2</span></span>
   </div>
 </div>
 
@@ -38,8 +38,8 @@
   <div class="wrap">
     <a class="brand" href="/ai-weather-check-genrank/">AI 만장일치의 <span class="brand-hl">배신</span></a>
     <div class="masthead-side">
-      <div class="masthead-kicker">AI 합의 검증 주간 리포트</div>
-      <p class="masthead-tag">6곳이 다 1위라던 8곳, 이번 주말 갈 수 있는 곳은 1곳</p>
+      <div class="masthead-kicker">주말 판정 보드 · AI 추천 × 날씨 × 개장일</div>
+      <p class="masthead-tag">AI 6곳 추천 20곳 → 이번 주말 갈 수 있음 5 · 보류 6 · 불가 9</p>
     </div>
   </div>
 </header>
@@ -54,6 +54,7 @@
       <span class="chip solid">실측 scrollWidth = clientWidth = 390</span>
       <span class="chip">가로 넘침 0</span>
       <span class="chip">탭 영역(필터 칩·버튼) 최소 44px</span>
+      <span class="chip">필터 칩 줄바꿈 (가로 스크롤 없음)</span>
       <a class="chip" href="/ai-weather-check-genrank/">라이브 홈 열기 →</a>
       <a class="chip" href="/ai-weather-check-genrank/state/empty/">빈 결과 데모</a>
     </div>
@@ -64,8 +65,8 @@
     <h2>화면 3장 <small>홈 · 장소 상세 · 빈 결과</small></h2>
     <div class="shots-grid">
       <figure class="shot-card">
-        <img src="/ai-weather-check-genrank/screenshots/mobile.png" width="390" height="844" loading="lazy" alt="휴대폰 390×844 홈 화면 — AI 6곳이 만장일치로 1위라던 8곳, 이번 주말 갈 수 있는 곳은 1곳 (12.5% 합의 적중률)">
-        <figcaption><b>홈 — AI 합의 검증 주간 리포트</b><br>히어로 12.5% 합의 적중률 → 합의 등급별 적중률 → 8곳의 운명 → 두 가지 함정 → 확대 검증 → 합의 등급 필터와 카드 2열(순위 | 내용) + 토·일 예보 스트립.</figcaption>
+        <img src="/ai-weather-check-genrank/screenshots/mobile.png" width="390" height="844" loading="lazy" alt="휴대폰 390×844 홈 화면 — 이번 주말 갈 수 있는 곳은 5곳 (갈 수 있음 5 · 보류 6 · 불가 9)">
+        <figcaption><b>홈 — 이번 주말 판정 보드</b><br>히어로 결론(갈 수 있는 곳 5곳) → 상태 스트립(갈 수 있음 5 · 보류 6 · 불가 9) → 발견 2문장 + 접힘 → 주말 판정 칩(가로 스크롤 없이 줄바꿈) → 카드 상태 배지·2열 + 토·일 예보 스트립.</figcaption>
       </figure>
       <figure class="shot-card">
         <img src="/ai-weather-check-genrank/screenshots/mobile-place.png" width="390" height="844" loading="lazy" alt="휴대폰 390×844 장소 상세 화면 — 주왕산">
@@ -73,7 +74,7 @@
       </figure>
       <figure class="shot-card">
         <img src="/ai-weather-check-genrank/screenshots/empty-state.png" width="390" height="844" loading="lazy" alt="휴대폰 390×844 빈 결과 화면 — 이 조건에 맞는 곳이 없어요">
-        <figcaption><b>빈 결과 — ?theme=mountain&amp;wx=clear</b><br>“이 조건에 맞는 곳이 없어요” + 대안 칩 + [필터 초기화] · [⌂ 실내 대안 보기].</figcaption>
+        <figcaption><b>빈 결과 — ?status=go&amp;dist=60</b><br>“이 조건에 맞는 곳이 없어요” + 대안 칩 + [필터 초기화] · [⌂ 실내 대안 보기].</figcaption>
       </figure>
     </div>
   </section>
@@ -84,8 +85,8 @@
       <tbody>
         <tr><th>900px 이하</th><td>카드 예보 열을 카드 아래로 내려 2열(순위 | 내용) 유지 · 공개 문단 1열</td></tr>
         <tr><th>760px 이하</th><td>홈 색인 1열 · 공개 문단의 API 코드 블록 글자 10.5px</td></tr>
-        <tr><th>680px 이하</th><td>상단 바 세로 배치 · 필터 칩 한 줄 가로 스크롤(스크롤바 숨김) · 카드 2열(순위 46px | 내용) + 예보 스트립 · 본문 15.5px · 장소 제목 1.35rem · 필터 칩(.seg)·버튼(.btn-ics)·출발지 선택 최소 높이 44px</td></tr>
-        <tr><th>가로 넘침</th><td>390×844에서 document.documentElement.scrollWidth = clientWidth = 390 (홈·장소·빈 결과 3장 모두 0px)</td></tr>
+        <tr><th>680px 이하</th><td>상단 바 세로 배치 · 상단 배지·masthead 태그 간소화 · 필터는 날짜·주말 판정·상태 스트립만 먼저 보이고 [＋ 날씨·테마·합의 등급·이동 거리 필터 더보기]로 펼침 · 칩은 가로 스크롤 없이 줄바꿈 · 카드 2열(순위 46px | 내용) + 이름 옆 상태 배지 + 예보 스트립 · 카드 CTA는 [토요일 9시 출발 .ics] 전체 폭 + [지도]·[공유] 2열 · 본문 15.5px · 필터 칩(.seg)·버튼(.btn-ics)·출발지 선택·상태 배지·요약 링크·더보기 최소 높이 44px · 장소 제목 1.3rem</td></tr>
+        <tr><th>가로 넘침</th><td>390×844에서 document.documentElement.scrollWidth = clientWidth = 390 (홈·장소·빈 결과 3장 모두 0px, 필터 펼침 후에도 0px)</td></tr>
       </tbody>
     </table></div>
     <p class="tbl-note">코드: <code>src/styles.css</code>의 <code>@media (max-width: 900px / 760px / 680px)</code> · 캡처: Playwright(Chromium) 390×844, isMobile·hasTouch, deviceScaleFactor 2.</p>

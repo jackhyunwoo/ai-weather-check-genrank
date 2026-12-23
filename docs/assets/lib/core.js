@@ -217,6 +217,10 @@ export function verdictFor(place, days, openInfo) {
       const tag = days.length === 2 ? (idx === 0 ? '토' : '일') + ' ' : '';
       stamp = tag + (d.kind === 'snow' ? '눈' : '비');
     }
+  } else if (cold || windy) {
+    // Dry, open, but too cold / too windy to be outdoors comfortably → hold (보류)
+    tone = 'hold';
+    stamp = cold ? '한파 · 보류' : '강풍 · 보류';
   } else if (allClearLike) {
     tone = 'clear';
     stamp = '강추 · 맑음';
@@ -235,6 +239,73 @@ export function verdictFor(place, days, openInfo) {
   }
 
   return { tone, stamp, detail, dry, allClearLike, precip: !dry, cold, windy, score, days };
+}
+
+/* ------------------------------------------------------------------ */
+/* Round 8 — 주말 실행 판정: 날씨 × 운영 상태 × 야외 적합성 (3단계)        */
+/* ------------------------------------------------------------------ */
+
+/** Can this single day be spent comfortably outdoors? (no rain/snow, not bitter cold, not a gale) */
+export function dayUsable(d) {
+  return !d.precip && !d.cold && !d.windy;
+}
+
+/**
+ * 주말 실행 판정 — the single badge/filter shown on every card.
+ *   go   : 문을 열고 모든 날(토·일) 야외 활동이 가능 (비·눈 없음 · 한파 아님 · 강풍 아님) → '갈 수 있음'
+ *   hold : 문은 열지만 토·일 중 하루만 가능 (그 날 밖에 비·눈/한파/강풍)                  → '보류 · 토요일만'
+ *   no   : 문 닫음(미개장·종료) 또는 어느 날도 못 나감 (비·눈 · 한파 · 강풍)               → '불가 · 비·눈'
+ * 기준: 비·눈 = WMO 날씨코드 강수(또는 강수확률 60% 이상 & 0.5mm 이상), 한파 = 낮 최고기온 -10°C 이하,
+ *      강풍 = 최대 풍속 40km/h 이상. (classifyDay 기준값)
+ */
+export function statusFor(place, days, openInfo) {
+  if (place.theme === 'indoor') return { key: 'indoor', label: '실내 대안', detail: '' };
+  const closed = openInfo && openInfo.state !== 'open';
+  if (closed) {
+    const detail = openInfo.state === 'upcoming' ? `${fmtMD(openInfo.start)} 개막` : `${fmtMD(openInfo.end)} 종료`;
+    return { key: 'no', label: '불가 · 미개장', detail };
+  }
+  const n = days.length;
+  const usable = days.map((d) => dayUsable(d));
+  const dayTag = (i) => (n === 2 ? (i === 0 ? '토' : '일') : '');
+  const badWord = (d) => (d.precip ? (d.kind === 'snow' ? '눈' : '비') : d.cold ? '한파' : d.windy ? '강풍' : '예보 없음');
+  const goodIdx = usable.map((ok, i) => (ok ? i : -1)).filter((i) => i >= 0);
+  const badIdx = usable.map((ok, i) => (!ok ? i : -1)).filter((i) => i >= 0);
+  const badTxt = badIdx.map((i) => `${dayTag(i)}${dayTag(i) ? ' ' : ''}${badWord(days[i])}`).join(' · ');
+
+  if (goodIdx.length === n) {
+    return { key: 'go', label: '갈 수 있음', detail: n === 2 ? '토·일 모두 야외 적합' : '야외 적합' };
+  }
+  if (goodIdx.length > 0) {
+    // some day is usable → hold, e.g. '보류 · 토요일만' + '일 눈'
+    const names = goodIdx.map((i) => (n === 2 ? (i === 0 ? '토요일' : '일요일') : '')).join('·');
+    return { key: 'hold', label: `보류 · ${names}만`, detail: badTxt };
+  }
+  // no day usable
+  const hasPrecip = days.some((d) => d.precip);
+  const hasCold = days.some((d) => d.cold);
+  const hasWind = days.some((d) => d.windy);
+  const missing = days.every((d) => d.level === 'missing');
+  const precipWord = days.some((d) => d.precip && d.kind === 'snow')
+    ? days.every((d) => d.precip && d.kind === 'snow')
+      ? '눈'
+      : '비·눈'
+    : '비';
+  const bits = [hasPrecip ? precipWord : null, hasCold ? '한파' : null, hasWind ? '강풍' : null].filter(Boolean);
+  const label = `불가 · ${bits.length ? bits.join(' · ') : missing ? '예보 없음' : '기준 미달'}`;
+  return { key: 'no', label, detail: badTxt };
+}
+
+/** Counts of the three verdicts for a set of outdoor places ({ go, hold, no }). */
+export function statusCounts(outdoorPlaces, views) {
+  const c = { go: 0, hold: 0, no: 0 };
+  for (const p of outdoorPlaces) {
+    const v = views.get(p.id);
+    if (!v) continue;
+    const s = statusFor(p, v.days, v.open);
+    if (c[s.key] != null) c[s.key]++;
+  }
+  return c;
 }
 
 /** Great-circle distance in km */
@@ -467,9 +538,10 @@ export function unanimousSummary(snap, views) {
     const v = place ? views.get(place.id) : null;
     let status = null;
     if (place && v) {
+      const st = statusFor(place, v.days, v.open);
       const closed = !!(v.open && v.open.state !== 'open');
-      const pass = !!(v.verdict.dry && !closed);
-      status = { placeId: place.id, ai_rank: place.ai_rank ?? null, pass, closed, verdict: v.verdict, open: v.open };
+      const pass = st.key === 'go';
+      status = { placeId: place.id, ai_rank: place.ai_rank ?? null, pass, closed, verdict: v.verdict, open: v.open, key: st.key, label: st.label };
     }
     return { ...e, place, status };
   });
@@ -488,7 +560,7 @@ export function gradeBreakdown(outdoor, views) {
     row.total++;
     const v = views.get(p.id);
     const closed = !!(v && v.open && v.open.state !== 'open');
-    if (v && v.verdict.dry && !closed) {
+    if (v && statusFor(p, v.days, v.open).key === 'go') {
       row.pass++;
       row.passNames.push(p.name);
     }
@@ -517,7 +589,7 @@ export function findingFor(outdoor, views, modelsTotal, headword = '이번 주�
   };
   const passable = (p) => {
     const v = views.get(p.id);
-    return !!(v && v.verdict.dry && !isClosed(p));
+    return !!(v && statusFor(p, v.days, v.open).key === 'go');
   };
   const detail = (p) => (views.get(p.id) ? views.get(p.id).verdict.detail : '');
   const TOP = Math.min(5, sorted.length);
@@ -539,7 +611,7 @@ export function findingFor(outdoor, views, modelsTotal, headword = '이번 주�
       const v = views.get(p.id);
       return v && v.verdict.precip;
     });
-    if (allPrecip) sentences.push(`AI 추천 상위 ${TOP}곳(${top.map((p) => escapeHtml(p.name)).join('·')})은 모두 ${headword} 비·눈 예보입니다.`);
+    if (allPrecip) sentences.push(`AI 추천 상위 ${TOP}곳(${top.map((p) => escapeHtml(p.name)).join('·')})은 모두 ${headword}에 비나 눈이 오는 날이 있습니다.`);
     else sentences.push(`AI 추천 상위 ${TOP}곳 중 ${headword} 갈 수 있는 곳은 없습니다.`);
   } else {
     sentences.push(`AI 추천 상위 ${TOP}곳 중 ${headword} 갈 수 있는 곳은 ${topOk.length}곳입니다.`);

@@ -23,6 +23,7 @@ import {
   findingFor,
   unanimousSummary,
   gradeBreakdown,
+  statusFor,
   GR_WEB,
 } from './lib/core.js';
 import { cardHtml, wxBlockHtml } from './lib/card.js';
@@ -66,6 +67,8 @@ function init(snap) {
     wx: 'all',
     sort: body.dataset.defaultSort || 'ai',
     grade: 'all',
+    status: 'all',
+    dist: 'all',
   };
   if (page === 'home' || page === 'origin') {
     if (params.get('mode') === 'today' || params.get('mode') === 'next' || params.get('mode') === 'weekend') state.mode = params.get('mode');
@@ -74,6 +77,8 @@ function init(snap) {
     if (params.get('wx')) state.wx = params.get('wx');
     if (params.get('sort')) state.sort = params.get('sort');
     if (/^(all|[3-6])$/.test(params.get('grade') || '')) state.grade = params.get('grade');
+    if (/^(all|go|hold|no)$/.test(params.get('status') || '')) state.status = params.get('status');
+    if (/^(all|60|150)$/.test(params.get('dist') || '')) state.dist = params.get('dist');
     if (state.theme === 'indoor') { state.wx = 'indoor'; state.theme = 'all'; }
   }
 
@@ -244,7 +249,14 @@ function init(snap) {
       if (state.grade !== 'all') list = list.filter((p) => String(p.models_count) === state.grade);
     }
     const withView = list.map((p) => ({ p, view: weather.status === 'ready' ? wxViewFor(p, dates) : null }));
-    let filtered = withView.filter(({ p, view }) => (view ? allowedByWx(p, view) : true));
+    let filtered = withView.filter(({ p, view }) => {
+      if (!view) return true;
+      if (state.wx !== 'indoor') {
+        if (state.status !== 'all' && statusFor(p, view.days, view.open).key !== state.status) return false;
+        if (state.dist !== 'all' && view.distanceKm > Number(state.dist)) return false;
+      }
+      return allowedByWx(p, view);
+    });
 
     const rank = (p) => (p.theme === 'indoor' ? 100 + (p.indoor_rank || 50) : p.ai_rank || 50);
     filtered.sort((a, b) => {
@@ -285,11 +297,14 @@ function init(snap) {
     const dates = currentDates();
     const wl = weekLabel(snap.meta.week_start);
     if (dates.length === 1) {
-      if (state.mode === 'today') return `오늘 · AI 합의 검증 주간 리포트 · ${wl}`;
-      return `${fmtMDKo(dates[0])} (${DOW_KO[dowOf(dates[0])]}) · AI 합의 검증 주간 리포트 · ${wl}`;
+      if (state.mode === 'today') return `오늘 ${fmtMD(dates[0])} ${DOW_KO[dowOf(dates[0])]} · ${wl}`;
+      return `${fmtMDKo(dates[0])} (${DOW_KO[dowOf(dates[0])]}) · ${wl}`;
     }
-    const head = state.mode === 'next' ? '다음 주말' : '금요일 퇴근길';
-    return `${head} · AI 합의 검증 주간 리포트 · ${wl}`;
+    const a = parseDateStr(dates[0]);
+    const b = parseDateStr(dates[1]);
+    const span = a.m === b.m ? `${a.m}.${a.d}–${b.d}` : `${a.m}.${a.d}–${b.m}.${b.d}`;
+    const head = state.mode === 'next' ? `다음 주말 ${span}` : `금요일 퇴근길 · 이번 주말 ${span}`;
+    return `${head} · ${wl}`;
   }
 
   function renderControls() {
@@ -310,19 +325,26 @@ function init(snap) {
     $$('[data-wx-btn]').forEach((btn) => btn.classList.toggle('on', btn.dataset.wxBtn === state.wx));
     $$('[data-sort-btn]').forEach((btn) => btn.classList.toggle('on', btn.dataset.sortBtn === state.sort));
     $$('[data-grade-btn]').forEach((btn) => btn.classList.toggle('on', btn.dataset.gradeBtn === state.grade && state.wx !== 'indoor'));
+    $$('[data-status-btn]').forEach((btn) => btn.classList.toggle('on', btn.dataset.statusBtn === state.status && state.wx !== 'indoor'));
+    $$('[data-dist-btn]').forEach((btn) => btn.classList.toggle('on', btn.dataset.distBtn === state.dist));
+    $$('[data-status-link]').forEach((a) => a.classList.toggle('on', a.dataset.statusLink === state.status));
 
     // counts
     const dates = currentDates();
     let clearN = 0, dryN = 0, outdoorN = 0, indoorN = 0;
+    const stN = { go: 0, hold: 0, no: 0 };
     if (weather.status === 'ready') {
       for (const p of snap.places) {
         if (p.theme === 'indoor') { indoorN++; continue; }
         outdoorN++;
-        const v = wxViewFor(p, dates).verdict;
-        const open = openStateFor(p, dates);
+        const view = wxViewFor(p, dates);
+        const v = view.verdict;
+        const open = view.open;
         const closed = open && open.state !== 'open';
         if (v.dry && !closed) dryN++;
         if (v.dry && v.allClearLike && !closed) clearN++;
+        const st = statusFor(p, view.days, open).key;
+        if (stN[st] != null) stN[st]++;
       }
     }
     const setCount = (sel, n) => $$(sel).forEach((el) => (el.textContent = weather.status === 'ready' ? String(n) : '–'));
@@ -330,6 +352,10 @@ function init(snap) {
     setCount('[data-count="dry"]', dryN);
     setCount('[data-count="all"]', outdoorN);
     setCount('[data-count="indoor"]', indoorN);
+    setCount('[data-count="status-all"]', outdoorN);
+    setCount('[data-count="status-go"]', stN.go);
+    setCount('[data-count="status-hold"]', stN.hold);
+    setCount('[data-count="status-no"]', stN.no);
     setCount('[data-count="theme-all"]', outdoorN);
     ['attraction', 'mountain', 'festival'].forEach((t) => {
       setCount(`[data-count="theme-${t}"]`, snap.places.filter((p) => p.theme === t).length);
@@ -345,6 +371,8 @@ function init(snap) {
       if (state.wx !== 'all') q.set('wx', state.wx);
       if (state.sort !== 'ai') q.set('sort', state.sort);
       if (state.grade !== 'all') q.set('grade', state.grade);
+      if (state.status !== 'all') q.set('status', state.status);
+      if (state.dist !== 'all') q.set('dist', state.dist);
       const qs = q.toString();
       history.replaceState(null, '', qs ? `?${qs}` : location.pathname);
     }
@@ -360,23 +388,22 @@ function init(snap) {
     const outdoor = snap.places.filter((p) => p.theme !== 'indoor');
     if (totalEl) totalEl.textContent = String(outdoor.length);
 
-    const isReport = !!$('#hero-rate');
     const findEl = $('#hero-finding');
     const wl = weekLabel(snap.meta.week_start);
     const wlHtml = escapeHtml(wl);
     const grHome = escapeHtml(GR_WEB);
     const headword = state.mode === 'today' ? '오늘' : state.mode === 'next' ? '다음 주말' : state.mode === 'date' ? fmtMDKo(dates[0]) : '이번 주말';
+    const setStrip = (counts) => {
+      const setTxt = (id, n) => { const el = $(id); if (el) el.textContent = counts ? String(n) : '–'; };
+      setTxt('#st-go-count', counts ? counts.go : 0);
+      setTxt('#st-hold-count', counts ? counts.hold : 0);
+      setTxt('#st-no-count', counts ? counts.no : 0);
+    };
 
     if (weather.status === 'loading' || weather.status === 'idle') {
       if (findEl) findEl.hidden = true;
       countEl.textContent = '…';
-      if (isReport) {
-        const rateEl = $('#hero-rate');
-        if (rateEl) rateEl.textContent = '…';
-        const noteEl = $('#hero-rate-note');
-        if (noteEl) noteEl.textContent = 'Open-Meteo 예보를 불러와 합의 적중률을 계산하는 중입니다.';
-        return;
-      }
+      setStrip(null);
       $('#hero-line').innerHTML = STATE_MSG.heroLoadingLine;
       $('#hero-sub').textContent = STATE_MSG.heroLoadingSub(outdoor.length);
       $('#hero-meta').textContent = `GenRank.com ${wl} · 방법론 v${snap.meta.methodology_version} · 날씨 Open-Meteo (불러오는 중)`;
@@ -385,13 +412,7 @@ function init(snap) {
     if (weather.status === 'error') {
       if (findEl) findEl.hidden = true;
       countEl.textContent = '–';
-      if (isReport) {
-        const rateEl = $('#hero-rate');
-        if (rateEl) rateEl.textContent = '–';
-        const noteEl = $('#hero-rate-note');
-        if (noteEl) noteEl.textContent = 'Open-Meteo 응답 실패 — 날씨를 불러오지 못해 이번 주 합의 적중률을 계산하지 못했습니다. [다시 시도]를 눌러 주세요.';
-        return;
-      }
+      setStrip(null);
       $('#hero-line').textContent = STATE_MSG.heroErrorLine;
       $('#hero-sub').textContent = STATE_MSG.heroErrorSub;
       $('#hero-meta').textContent = `GenRank.com ${wl} · 방법론 v${snap.meta.methodology_version} · Open-Meteo 응답 실패`;
@@ -399,98 +420,32 @@ function init(snap) {
     }
 
     const views = new Map(outdoor.map((p) => [p.id, wxViewFor(p, dates)]));
-    let eligible = 0, dry = 0, clear = 0;
+    const statusOf = (p) => statusFor(p, views.get(p.id).days, views.get(p.id).open);
+    const counts = { go: 0, hold: 0, no: 0 };
+    let eligible = 0;
     const closed = [];
     for (const p of outdoor) {
       const v = views.get(p.id);
-      const isClosed = v.open && v.open.state !== 'open';
-      if (isClosed) { closed.push(p); continue; }
+      const k = statusOf(p).key;
+      if (counts[k] != null) counts[k]++;
+      if (v.open && v.open.state !== 'open') { closed.push(p); continue; }
       eligible++;
-      if (v.verdict.dry) dry++;
-      if (v.verdict.dry && v.verdict.allClearLike) clear++;
     }
+    setStrip(counts);
 
-    if (isReport) {
-      // 「AI 만장일치의 배신」 report hero — 6/6 unanimity hit rate for the selected dates.
-      const M = models.length;
-      const uni = outdoor.filter((p) => p.models_count === M);
-      const uniPass = uni
-        .filter((p) => {
-          const v = views.get(p.id);
-          return v.verdict.dry && !(v.open && v.open.state !== 'open');
-        })
-        .sort((a, b) => a.ai_rank - b.ai_rank);
-      const rate = uni.length ? Math.round((uniPass.length / uni.length) * 1000) / 10 : null;
-      const uniTotalEl = $('#hero-uni-total');
-      if (uniTotalEl) uniTotalEl.textContent = String(uni.length);
-      $('#hero-line').textContent = `${headword} 갈 수 있는 곳은`;
-      countEl.textContent = String(uniPass.length);
-      const rateEl = $('#hero-rate');
-      if (rateEl) rateEl.textContent = rate == null ? '–' : Number.isInteger(rate) ? String(rate) : rate.toFixed(1);
-      const noteEl = $('#hero-rate-note');
-      if (noteEl) {
-        const names = uniPass.length > 0 && uniPass.length <= 2 ? ` (${uniPass.map((p) => `${p.ai_rank}위 ${escapeHtml(p.name)}`).join(' · ')})` : '';
-        noteEl.innerHTML = `20곳 보드 기준 · ${M}/${M} 만장일치 ${uni.length}곳 → 갈 수 있는 곳 ${uniPass.length}곳${names}`;
-      }
-      const datesEl = $('#hero-explain-dates');
-      if (datesEl) {
-        const da = parseDateStr(dates[0]);
-        const db = dates.length === 2 ? parseDateStr(dates[1]) : null;
-        datesEl.textContent = db && da.m === db.m ? `${da.m}.${da.d}–${db.d}` : dates.map((d) => fmtMD(d)).join('–');
-      }
-      const whenEl = $('#hero-explain-when');
-      if (whenEl) whenEl.textContent = headword;
-      const modeNote = $('#report-mode-note');
-      if (modeNote) {
-        if (state.mode === 'weekend') {
-          modeNote.hidden = true;
-        } else {
-          const we0 = datesForMode('weekend', todayStr);
-          const wa = parseDateStr(we0[0]);
-          const wb = parseDateStr(we0[1]);
-          const weSpan = wa.m === wb.m ? `${wa.m}.${wa.d}–${wb.d}` : `${wa.m}.${wa.d}–${wb.m}.${wb.d}`;
-          modeNote.hidden = false;
-          modeNote.textContent = `지금은 ${headword} 기준으로 위 히어로와 아래 판정 보드를 다시 계산한 상태입니다. 아래 리포트 섹션(합의 등급별 적중률·${M}/${M} 만장일치 운명·두 가지 함정·확대 검증)은 이번 주말(${weSpan}) 기준 정적 계산입니다 — 이번 주말로 되돌리려면 날짜에서 [이번 주말]을 누르세요.`;
-        }
-      }
-
-      const t = weather.fetchedAt ? kstTimeStr(weather.fetchedAt) : '';
-      const wxNote = weather.isStatic
-        ? `날씨 Open-Meteo 빌드 시점 예보(${t} KST 기준 · 브라우저에서 실시간 갱신)`
-        : `날씨 Open-Meteo (${t} KST 불러옴)`;
-      const closedNote = closed.length ? ` · 문 닫은 곳 ${closed.length}곳(${closed.map((p) => escapeHtml(p.name)).join(', ')})` : '';
-      $('#hero-meta').innerHTML = `${headword} 기준 문 여는 곳 ${eligible}곳${closedNote} · ${wxNote} · AI 추천 출처 <a href="${grHome}" target="_blank" rel="noopener">GenRank.com ${wlHtml} ↗</a> (방법론 v${escapeHtml(snap.meta.methodology_version)})`;
-
-      const heroIcs = $('#hero-ics-all');
-      if (heroIcs) {
-        if ((state.mode === 'weekend' || state.mode === 'next') && dry > 0) {
-          const sat = datesForMode(state.mode, todayStr)[0];
-          heroIcs.hidden = false;
-          heroIcs.setAttribute('href', `${base}data/weekend-${sat}.ics`);
-          heroIcs.setAttribute('download', `ai-weather-weekend-${sat}.ics`);
-          heroIcs.textContent = `갈 곳 ${dry}곳 한 번에 .ics로 받기`;
-        } else {
-          heroIcs.hidden = true;
-        }
-      }
-      return;
-    }
-
-    $('#hero-line').innerHTML = closed.length ? `${headword} 갈 수 있고 <span class="nw">비·눈</span> 없는 곳은` : `${headword} <span class="nw">비·눈</span> 없는 곳은`;
-    countEl.textContent = String(dry);
+    $('#hero-line').textContent = `${headword} 갈 수 있는 곳은`;
+    countEl.textContent = String(counts.go);
 
     const topPlace = outdoor.slice().sort((a, b) => a.ai_rank - b.ai_rank)[0];
     const tv = views.get(topPlace.id);
-    const dryBest = outdoor
-      .filter((p) => views.get(p.id).verdict.dry && !(views.get(p.id).open && views.get(p.id).open.state !== 'open'))
-      .sort((a, b) => a.ai_rank - b.ai_rank)[0];
+    const dryBest = outdoor.filter((p) => statusOf(p).key === 'go').sort((a, b) => a.ai_rank - b.ai_rank)[0];
 
     const part = (v) => escapeHtml(v.verdict.detail);
     let sub;
-    if (dry === 0) {
-      sub = `AI 추천 1위 <b>${escapeHtml(topPlace.name)}</b>은 ${part(tv)}. ${headword} 문 여는 ${eligible}곳 모두 비·눈 예보가 있습니다 — 아래 <b>실내 대안</b>을 보세요.`;
-    } else if (dry === eligible) {
-      sub = `${headword} 문 여는 ${eligible}곳 모두 비·눈 예보가 없습니다. AI 추천 1위 <b>${escapeHtml(topPlace.name)}</b>은 ${part(tv)}.`;
+    if (counts.go === 0) {
+      sub = `AI 추천 1위 <b>${escapeHtml(topPlace.name)}</b>은 ${part(tv)}. ${headword} 문 여는 ${eligible}곳 중 갈 수 있는 곳이 없습니다 — 보류 ${counts.hold}곳·불가 ${counts.no}곳. 아래 <b>보류</b>나 <b>실내 대안</b>을 보세요.`;
+    } else if (counts.go === eligible) {
+      sub = `${headword} 문 여는 ${eligible}곳 모두 갈 수 있습니다. AI 추천 1위 <b>${escapeHtml(topPlace.name)}</b>은 ${part(tv)}.`;
     } else {
       const best = dryBest ? `이 중 가장 앞선 곳은 <b>${dryBest.ai_rank}위 ${escapeHtml(dryBest.name)}</b>(${part(views.get(dryBest.id))})입니다.` : '';
       sub = `AI 추천 1위 <b>${escapeHtml(topPlace.name)}</b>은 ${part(tv)}. ${best}`;
@@ -499,32 +454,42 @@ function init(snap) {
 
     const t = weather.fetchedAt ? kstTimeStr(weather.fetchedAt) : '';
     const wxNote = weather.isStatic
-      ? `날씨 Open-Meteo 빌드 시점 예보(${t} KST 기준 · 브라우저에서 실시간 갱신)`
+      ? `날씨 Open-Meteo 빌드 시점 예보(${t} KST · 실시간 갱신)`
       : `날씨 Open-Meteo (${t} KST 불러옴)`;
     const closedNote = closed.length ? ` · 문 닫은 곳 ${closed.length}곳(${closed.map((p) => escapeHtml(p.name)).join(', ')})` : '';
-    $('#hero-meta').innerHTML = `${headword} 기준 문 여는 곳 ${eligible}곳${closedNote} · ${wxNote} · AI 추천 출처 <a href="${grHome}" target="_blank" rel="noopener">GenRank.com ${wlHtml} ↗</a> (방법론 v${escapeHtml(snap.meta.methodology_version)})`;
+    const ruleNote = '갈 수 있음 = 문 열고 토·일 야외 적합 · 보류 = 하루만 · 불가 = 비·눈·한파·미개장';
+    $('#hero-meta').innerHTML = `${headword} 문 여는 곳 ${eligible}곳${closedNote} · ${escapeHtml(ruleNote)} · ${wxNote} · AI 추천 출처 <a href="${grHome}" target="_blank" rel="noopener">GenRank.com ${wlHtml} ↗</a> (방법론 v${escapeHtml(snap.meta.methodology_version)})`;
 
     if (findEl) {
       const extra = { expansion: unanimousSummary(snap, views), grades: gradeBreakdown(outdoor, views) };
-      const more = page === 'home' ? ' <a class="finding-more" href="#consensus">합의 등급별 표·만장일치 내역 ↓</a>' : '';
-      findEl.innerHTML = `<b class="finding-lab">데이터에서 찾은 발견</b> ${findingFor(outdoor, views, models.length, headword, extra)}${more}<span class="finding-src">근거: <a href="${grHome}" target="_blank" rel="noopener">GenRank.com ${wlHtml} ↗</a> AI ${models.length}곳 추천 순위 × <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> ${dates.map((d) => fmtMD(d)).join('–')} 예보</span>`;
+      const ftext = findingFor(outdoor, views, models.length, headword, extra);
+      const parts = ftext.split(/(?<=\.)\s+/).filter(Boolean);
+      const lead = parts.slice(0, 2).join(' ');
+      const rest = parts.slice(2).join(' ');
+      const g6 = extra.grades.find((g) => g.grade === models.length);
+      const bits = [];
+      if (g6 && g6.total) bits.push(`합의 적중률 ${g6.rate}%`);
+      if (extra.expansion && extra.expansion.rate != null) bits.push(`확대 검증 ${extra.expansion.rate}%`);
+      const prevRest = $('#finding-rest-d');
+      const wasOpen = prevRest ? prevRest.open : false;
+      findEl.innerHTML = `<b class="finding-lab">데이터에서 찾은 발견</b> <span id="finding-lead">${lead}</span>${rest ? `<details class="finding-rest" id="finding-rest-d"><summary id="finding-rest-sum">이어서 보기 — ${bits.join(' · ') || '계산 근거'}</summary><span id="finding-rest">${rest}</span></details>` : ''}<span class="finding-src">근거: <a href="${grHome}" target="_blank" rel="noopener">GenRank.com ${wlHtml} ↗</a> AI ${models.length}곳 추천 순위 × <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> ${dates.map((d) => fmtMD(d)).join('–')} 예보</span>`;
+      if (wasOpen) { const d = $('#finding-rest-d'); if (d) d.open = true; }
       findEl.hidden = false;
     }
 
     const heroIcs = $('#hero-ics-all');
     if (heroIcs) {
-      if ((state.mode === 'weekend' || state.mode === 'next') && dry > 0) {
+      if ((state.mode === 'weekend' || state.mode === 'next') && counts.go > 0) {
         const sat = datesForMode(state.mode, todayStr)[0];
         heroIcs.hidden = false;
         heroIcs.setAttribute('href', `${base}data/weekend-${sat}.ics`);
         heroIcs.setAttribute('download', `ai-weather-weekend-${sat}.ics`);
-        heroIcs.textContent = `갈 곳 ${dry}곳 한 번에 .ics로 받기`;
+        heroIcs.textContent = `갈 수 있는 ${counts.go}곳 한 번에 .ics로 받기`;
       } else {
         heroIcs.hidden = true;
       }
     }
   }
-
 
   function renderBoard() {
     const board = $('#board');
@@ -555,7 +520,7 @@ function init(snap) {
     const dryAlts = snap.places
       .filter((p) => p.theme !== 'indoor')
       .map((p) => ({ p, v: wxViewFor(p, dates) }))
-      .filter(({ p, v }) => v.verdict.dry && !(v.open && v.open.state !== 'open'))
+      .filter(({ p, v }) => statusFor(p, v.days, v.open).key === 'go')
       .sort((a, b) => a.p.ai_rank - b.p.ai_rank)
       .slice(0, 4)
       .map(({ p }) => p);
@@ -564,9 +529,9 @@ function init(snap) {
 
   function bindEmpty() {
     const reset = $('#empty-state [data-empty-reset]');
-    if (reset) reset.addEventListener('click', () => { state.wx = 'all'; state.theme = 'all'; renderAll(); });
+    if (reset) reset.addEventListener('click', () => { state.wx = 'all'; state.theme = 'all'; state.status = 'all'; state.dist = 'all'; state.grade = 'all'; renderAll(); });
     const indoor = $('#empty-state [data-empty-indoor]');
-    if (indoor) indoor.addEventListener('click', () => { state.wx = 'indoor'; renderAll(); window.scrollTo({ top: document.querySelector('.controls')?.offsetTop || 0 }); });
+    if (indoor) indoor.addEventListener('click', () => { state.wx = 'indoor'; state.status = 'all'; renderAll(); window.scrollTo({ top: document.querySelector('.controls')?.offsetTop || 0 }); });
   }
 
   function renderWeatherNotice() {
@@ -626,8 +591,29 @@ function init(snap) {
   /* ---------------------------------------------------------------- */
 
   document.addEventListener('click', (ev) => {
-    const t = ev.target.closest ? ev.target.closest('[data-mode],[data-wx-btn],[data-theme-btn],[data-sort-btn],[data-grade-btn],[data-ics],[data-share],[data-share-report]') : null;
+    const t = ev.target.closest ? ev.target.closest('[data-mode],[data-wx-btn],[data-theme-btn],[data-sort-btn],[data-grade-btn],[data-status-btn],[data-dist-btn],[data-status-link],[data-ics],[data-share],[data-share-report]') : null;
     if (!t) return;
+    if (t.dataset.statusLink) {
+      ev.preventDefault();
+      const k = t.dataset.statusLink;
+      state.wx = state.wx === 'indoor' ? 'all' : state.wx;
+      state.status = state.status === k ? 'all' : k;
+      renderAll();
+      const c = document.querySelector('.controls');
+      if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+    if (t.dataset.statusBtn) {
+      state.status = t.dataset.statusBtn;
+      if (state.wx === 'indoor') state.wx = 'all';
+      renderAll();
+      return;
+    }
+    if (t.dataset.distBtn) {
+      state.dist = t.dataset.distBtn;
+      renderAll();
+      return;
+    }
     if (t.dataset.mode && t.tagName === 'BUTTON') { state.mode = t.dataset.mode; renderAll(); return; }
     if (t.dataset.wxBtn) {
       state.wx = t.dataset.wxBtn;

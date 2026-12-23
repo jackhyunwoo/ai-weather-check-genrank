@@ -34,6 +34,8 @@ import {
   findingFor,
   unanimousSummary,
   gradeBreakdown,
+  statusFor,
+  statusCounts,
   buildMultiIcs,
   buildFridayReminderIcs,
   GR_WEB,
@@ -141,13 +143,12 @@ function staticWxView(place, dates, originObj = SEOUL_ORIGIN) {
   };
 }
 
-/** Shared hero numbers for the upcoming weekend (default origin 서울/수도권). */
+/** Shared hero numbers for the upcoming weekend (default origin 서울/수도권). Round 8: 3단계 판정. */
 function weekendHeroStatic() {
   const dates = thisWeekend;
   const views = new Map(outdoor.map((p) => [p.id, staticWxView(p, dates)]));
+  const st = new Map(outdoor.map((p) => [p.id, statusFor(p, views.get(p.id).days, views.get(p.id).open)]));
   let eligible = 0;
-  let dry = 0;
-  let clear = 0;
   const closed = [];
   for (const p of outdoor) {
     const v = views.get(p.id);
@@ -156,18 +157,17 @@ function weekendHeroStatic() {
       continue;
     }
     eligible++;
-    if (v.verdict.dry) dry++;
-    if (v.verdict.dry && v.verdict.allClearLike) clear++;
   }
+  const go = outdoor.filter((p) => st.get(p.id).key === 'go');
+  const hold = outdoor.filter((p) => st.get(p.id).key === 'hold');
+  const no = outdoor.filter((p) => st.get(p.id).key === 'no');
+  const counts = { go: go.length, hold: hold.length, no: no.length };
   const sorted = outdoor.slice().sort((a, b) => a.ai_rank - b.ai_rank);
   const topPlace = sorted[0];
   const tv = views.get(topPlace.id);
-  const dryBest = sorted.find((p) => {
-    const v = views.get(p.id);
-    return v.verdict.dry && !(v.open && v.open.state !== 'open');
-  });
+  const dryBest = sorted.find((p) => st.get(p.id).key === 'go');
   const extra = { expansion: unanimousSummary(snap, views), grades: gradeBreakdown(outdoor, views) };
-  return { views, eligible, dry, clear, closed, topPlace, tv, dryBest, dates, extra, finding: findingFor(outdoor, views, models.length, '이번 주말', extra) };
+  return { views, st, counts, go, hold, no, eligible, dry: go.length, clear: go.filter((p) => views.get(p.id).verdict.allClearLike).length, closed, topPlace, tv, dryBest, dates, extra, finding: findingFor(outdoor, views, models.length, '이번 주말', extra) };
 }
 const HERO_WEEKEND = FORECAST ? weekendHeroStatic() : null;
 const CONSENSUS = HERO_WEEKEND ? { expansion: HERO_WEEKEND.extra.expansion, grades: HERO_WEEKEND.extra.grades } : null;
@@ -183,11 +183,12 @@ function g6Stat() {
   return (CONSENSUS?.grades || []).find((g) => g.grade === models.length) || { grade: models.length, total: 0, pass: 0, rate: 0, passNames: [] };
 }
 function workTagline() {
-  const g6 = g6Stat();
-  return `${models.length}곳이 다 1위라던 ${g6.total}곳, 이번 주말 갈 수 있는 곳은 ${g6.pass}곳`;
+  const c = HERO_WEEKEND ? HERO_WEEKEND.counts : { go: 0, hold: 0, no: 0 };
+  return `AI ${models.length}곳 추천 ${outdoor.length}곳 → 이번 주말 갈 수 있음 ${c.go} · 보류 ${c.hold} · 불가 ${c.no}`;
 }
 function workTitle() {
-  return `${BRAND} — ${workTagline()}`;
+  const c = HERO_WEEKEND ? HERO_WEEKEND.counts : { go: 0, hold: 0, no: 0 };
+  return `${BRAND} — 이번 주말 판정 보드: 갈 수 있는 곳 ${c.go}곳·보류 ${c.hold}곳·불가 ${c.no}곳`;
 }
 const rateText = (r) => (r == null ? '–' : Number.isInteger(r) ? String(r) : r.toFixed(1));
 const RANK_MOVES = places.filter((p) => {
@@ -215,7 +216,7 @@ const TOPBAR = `
 <div class="topbar">
   <div class="wrap">
     <span><a href="${BASE}">${BRAND}</a> · <span>HW Dev</span></span>
-    <span class="tb-right"><span class="tb-badge" title="GenRank 한국어 지수는 일요일 00:00 KST에 새 주로 바뀝니다">매주 일요일 00:00 KST 새 측정 · 이번 주 ${escapeHtml(WEEKLBL)} · 다음 갱신 ${escapeHtml(NEXT_WEEK_START)}</span> · 측정 ${escapeHtml(meta.week_start)} · 방법론 v${escapeHtml(meta.methodology_version)}</span>
+    <span class="tb-right"><span class="tb-badge" title="GenRank 한국어 지수는 일요일 00:00 KST에 새 주로 바뀌니다">매주 일요일 00:00 KST 새 측정 · 이번 주 ${escapeHtml(WEEKLBL)} · 다음 갱신 ${escapeHtml(NEXT_WEEK_START)}</span><span class="tb-detail"> · 측정 ${escapeHtml(meta.week_start)} · 방법론 v${escapeHtml(meta.methodology_version)}</span></span>
   </div>
 </div>`;
 
@@ -224,7 +225,7 @@ const MASTHEAD = `
   <div class="wrap">
     <a class="brand" href="${BASE}">AI 만장일치의 <span class="brand-hl">배신</span></a>
     <div class="masthead-side">
-      <div class="masthead-kicker">AI 합의 검증 주간 리포트</div>
+      <div class="masthead-kicker">주말 판정 보드 · AI 추천 × 날씨 × 개장일</div>
       <p class="masthead-tag">${escapeHtml(workTagline())}</p>
     </div>
   </div>
@@ -273,7 +274,7 @@ function disclosureHtml() {
           <li>겨울 축제 일정은 주최 측 공식 발표(문화체육관광부·지자체·축제 공식 누리집) 기준이며 변경될 수 있습니다. 방문 전 공식 안내를 확인하세요.</li>
           <li>날씨는 Open-Meteo 예보를 방문자의 브라우저에서 실시간으로 불러오며, 한국 시간(Asia/Seoul) 기준 최대 16일 앞까지 조회됩니다.</li>
           <li>최신 측정 주가 나오면 <code>npm run snapshot &amp;&amp; npm run build</code>로 스냅샷을 다시 읽어 갱신합니다. 이 페이지는 ${escapeHtml(WEEKLBL)}(${escapeHtml(meta.week_start)}) 기준이며, 다음 방법론 v${escapeHtml(meta.methodology_next?.version || '–')}는 ${escapeHtml(meta.methodology_next?.effective_from || '–')} 적용 예정입니다. 다음 주 갱신은 ${escapeHtml(NEXT_WEEK_START)} 00:00 KST입니다.</li>
-          <li>필터 결과가 0곳이면 “이 조건에 맞는 곳이 없어요” 안내와 비·눈 없는 대안 칩, [필터 초기화]·[⌂ 실내 대안 보기] 버튼이 나옵니다. <b>상태 처리 정적 데모</b>: <a href="${BASE}state/empty/">빈 결과</a> · <a href="${BASE}state/loading/">느린 응답</a> · <a href="${BASE}state/error/">API 오류</a> (라이브 앱과 같은 문구를 <code>src/lib/messages.js</code>에서 공유) · 라이브 예: <a href="${BASE}?theme=mountain&amp;wx=clear">?theme=mountain&amp;wx=clear</a>.</li>
+          <li>필터 결과가 0곳이면 “이 조건에 맞는 곳이 없어요” 안내와 갈 수 있는 곳 대안 칩, [필터 초기화]·[⌂ 실내 대안 보기] 버튼이 나옵니다. <b>상태 처리 정적 데모</b>: <a href="${BASE}state/empty/">빈 결과</a> · <a href="${BASE}state/loading/">느린 응답</a> · <a href="${BASE}state/error/">API 오류</a> (라이브 앱과 같은 문구를 <code>src/lib/messages.js</code>에서 공유) · 라이브 예: <a href="${BASE}?status=go&amp;dist=60">?status=go&amp;dist=60</a> (서울 출발 60km 이내는 모두 보류라 갈 수 있음 0곳).</li>
           <li>첫 HTML은 빌드 시점 Open-Meteo 예보(${escapeHtml(FORECAST_DATE_KST)} KST)로 미리 계산된 판정을 담고, 방문자 브라우저에서 Open-Meteo 실시간 예보가 도착하면 그 값으로 덮어씁니다.</li>
           <li>GenRank.com은 이 서비스를 보증하지 않습니다. 각 장소·질문·카테고리의 GenRank 페이지로 바로 이동할 수 있습니다.</li>
         </ul>
@@ -394,8 +395,9 @@ function gradeCounts() {
   return [...counts.entries()].sort((a, b) => b[0] - a[0]);
 }
 
-function controlsHtml(defaultWx = 'all', defaultTheme = 'all', defaultSort = 'ai', defaultOrigin = 'seoul', defaultGrade = 'all') {
+function controlsHtml(defaultWx = 'all', defaultTheme = 'all', defaultSort = 'ai', defaultOrigin = 'seoul', defaultGrade = 'all', defaultStatus = 'all', defaultDist = 'all') {
   const labels = modeLabels();
+  const c = HERO_WEEKEND ? HERO_WEEKEND.counts : { go: 0, hold: 0, no: 0 };
   const gradeRow = gradeCounts()
     .map(([g, n]) => {
       const label = g === models.length ? `${g}/${models.length} 만장일치` : `${g}/${models.length}`;
@@ -405,146 +407,132 @@ function controlsHtml(defaultWx = 'all', defaultTheme = 'all', defaultSort = 'ai
   return `
 <section class="controls" id="controls" aria-label="필터">
   <div class="wrap">
-    <div class="ctrl-row" role="group" aria-label="날짜">
-      <span class="ctrl-lab">날짜</span>
+    <div class="ctrl-row" role="group" aria-label="날짜와 정렬">
+      <span class="ctrl-group"><span class="ctrl-lab">날짜</span>
       <button type="button" class="seg" data-mode="today">오늘 <small data-mode-label="today">${labels.today}</small></button>
       <button type="button" class="seg on" data-mode="weekend">이번 주말 <small data-mode-label="weekend">${labels.weekend}</small></button>
-      <button type="button" class="seg" data-mode="next">다음 주말 <small data-mode-label="next">${labels.next}</small></button>
-    </div>
-    <div class="ctrl-row" role="group" aria-label="날씨 조건과 출발지">
-      <span class="ctrl-lab">날씨</span>
-      <button type="button" class="seg${defaultWx === 'all' ? ' on' : ''}" data-wx-btn="all">전체 <span class="n" data-count="all">${outdoor.length}</span></button>
-      <button type="button" class="seg${defaultWx === 'clear' ? ' on' : ''}" data-wx-btn="clear">맑음만 <span class="n" data-count="clear">–</span></button>
-      <button type="button" class="seg${defaultWx === 'dry' ? ' on' : ''}" data-wx-btn="dry">흐림까지 <span class="n" data-count="dry">–</span></button>
-      <button type="button" class="seg${defaultWx === 'indoor' ? ' on' : ''}" data-wx-btn="indoor">⌂ 실내 대안 <span class="n" data-count="indoor">${indoor.length}</span></button>
+      <button type="button" class="seg" data-mode="next">다음 주말 <small data-mode-label="next">${labels.next}</small></button></span>
       <span class="ctrl-spacer"></span>
-      <label class="ctrl-lab" for="origin-select">출발지</label>
-      <select id="origin-select" class="ctrl-select" aria-label="출발지">${origins.map((o) => `<option value="${escapeHtml(o.id)}"${o.id === defaultOrigin ? ' selected' : ''}>${escapeHtml(o.name)}</option>`).join('')}</select>
+      <span class="ctrl-group ctrl-sort"><span class="sortlab">정렬</span>
+      <button type="button" class="seg${defaultSort === 'ai' ? ' on' : ''}" data-sort-btn="ai">AI 추천순</button>
+      <button type="button" class="seg${defaultSort === 'weather' ? ' on' : ''}" data-sort-btn="weather">날씨 좋은 순</button>
+      <button type="button" class="seg${defaultSort === 'distance' ? ' on' : ''}" data-sort-btn="distance">가까운 순</button></span>
     </div>
-    <div class="ctrl-row" role="group" aria-label="테마와 정렬">
-      <span class="ctrl-lab">테마</span>
+    <div class="ctrl-row ctrl-row-status" role="group" aria-label="주말 판정">
+      <span class="ctrl-group"><span class="ctrl-lab">주말 판정</span>
+      <button type="button" class="seg${defaultStatus === 'all' ? ' on' : ''}" data-status-btn="all">전체 <span class="n" data-count="status-all">${outdoor.length}</span></button>
+      <button type="button" class="seg st-go${defaultStatus === 'go' ? ' on' : ''}" data-status-btn="go"><i class="sd sd-go" aria-hidden="true"></i>갈 수 있음 <span class="n" data-count="status-go">${c.go}</span></button>
+      <button type="button" class="seg st-hold${defaultStatus === 'hold' ? ' on' : ''}" data-status-btn="hold"><i class="sd sd-hold" aria-hidden="true"></i>보류 <span class="n" data-count="status-hold">${c.hold}</span></button>
+      <button type="button" class="seg st-no${defaultStatus === 'no' ? ' on' : ''}" data-status-btn="no"><i class="sd sd-no" aria-hidden="true"></i>불가 <span class="n" data-count="status-no">${c.no}</span></button></span>
+      <span class="ctrl-spacer"></span>
+      <span class="ctrl-group"><label class="ctrl-lab" for="origin-select">출발지</label>
+      <select id="origin-select" class="ctrl-select" aria-label="출발지">${origins.map((o) => `<option value="${escapeHtml(o.id)}"${o.id === defaultOrigin ? ' selected' : ''}>${escapeHtml(o.name)}</option>`).join('')}</select></span>
+    </div>
+    <input type="checkbox" id="ctrl-more-toggle" class="ctrl-toggle" aria-controls="ctrl-more-body">
+    <label for="ctrl-more-toggle" class="ctrl-more-btn" id="ctrl-more-btn"><span class="cm-closed">+ 날씨 · 테마 · 합의 등급 · 이동 거리 필터 더보기</span><span class="cm-open">− 필터 접기</span></label>
+    <div class="ctrl-more-body" id="ctrl-more-body">
+    <div class="ctrl-row" role="group" aria-label="날씨 조건과 이동 거리">
+      <span class="ctrl-group"><span class="ctrl-lab">날씨</span>
+      <button type="button" class="seg${defaultWx === 'all' ? ' on' : ''}" data-wx-btn="all">전체 <span class="n" data-count="all">${outdoor.length}</span></button>
+      <button type="button" class="seg${defaultWx === 'clear' ? ' on' : ''}" data-wx-btn="clear">맑음만 <span class="n" data-count="clear">${HERO_WEEKEND ? HERO_WEEKEND.clear : '–'}</span></button>
+      <button type="button" class="seg${defaultWx === 'dry' ? ' on' : ''}" data-wx-btn="dry">흐림까지 <span class="n" data-count="dry">${HERO_WEEKEND ? HERO_WEEKEND.dry : '–'}</span></button>
+      <button type="button" class="seg${defaultWx === 'indoor' ? ' on' : ''}" data-wx-btn="indoor">⌂ 실내 대안 <span class="n" data-count="indoor">${indoor.length}</span></button></span>
+      <span class="ctrl-spacer"></span>
+      <span class="ctrl-group"><span class="ctrl-lab">이동(직선)</span>
+      <button type="button" class="seg${defaultDist === 'all' ? ' on' : ''}" data-dist-btn="all">전체</button>
+      <button type="button" class="seg${defaultDist === '60' ? ' on' : ''}" data-dist-btn="60">60km 이내</button>
+      <button type="button" class="seg${defaultDist === '150' ? ' on' : ''}" data-dist-btn="150">150km 이내</button></span>
+    </div>
+    <div class="ctrl-row" role="group" aria-label="테마와 합의 등급">
+      <span class="ctrl-group"><span class="ctrl-lab">테마</span>
       <button type="button" class="seg${defaultTheme === 'all' ? ' on' : ''}" data-theme-btn="all">전체 <span class="n" data-count="theme-all">${outdoor.length}</span></button>
       <button type="button" class="seg${defaultTheme === 'attraction' ? ' on' : ''}" data-theme-btn="attraction">관광 명소 <span class="n" data-count="theme-attraction">${places.filter((p) => p.theme === 'attraction').length}</span></button>
       <button type="button" class="seg${defaultTheme === 'mountain' ? ' on' : ''}" data-theme-btn="mountain">산·국립공원 <span class="n" data-count="theme-mountain">${places.filter((p) => p.theme === 'mountain').length}</span></button>
-      <button type="button" class="seg${defaultTheme === 'festival' ? ' on' : ''}" data-theme-btn="festival">겨울 축제 <span class="n" data-count="theme-festival">${places.filter((p) => p.theme === 'festival').length}</span></button>
+      <button type="button" class="seg${defaultTheme === 'festival' ? ' on' : ''}" data-theme-btn="festival">겨울 축제 <span class="n" data-count="theme-festival">${places.filter((p) => p.theme === 'festival').length}</span></button></span>
       <span class="ctrl-spacer"></span>
-      <span class="sortlab">정렬</span>
+      <span class="ctrl-group"><span class="ctrl-lab">합의 등급</span>
+      <button type="button" class="seg${defaultGrade === 'all' ? ' on' : ''}" data-grade-btn="all">전체 <span class="n" data-count="grade-all">${outdoor.length}</span></button>
+      ${gradeRow}</span>
+    </div>
+    <div class="ctrl-row ctrl-only-mobile" role="group" aria-label="정렬">
+      <span class="ctrl-group"><span class="sortlab">정렬</span>
       <button type="button" class="seg${defaultSort === 'ai' ? ' on' : ''}" data-sort-btn="ai">AI 추천순</button>
       <button type="button" class="seg${defaultSort === 'weather' ? ' on' : ''}" data-sort-btn="weather">날씨 좋은 순</button>
-      <button type="button" class="seg${defaultSort === 'distance' ? ' on' : ''}" data-sort-btn="distance">가까운 순</button>
+      <button type="button" class="seg${defaultSort === 'distance' ? ' on' : ''}" data-sort-btn="distance">가까운 순</button></span>
     </div>
-    <div class="ctrl-row" role="group" aria-label="합의 등급">
-      <span class="ctrl-lab">합의 등급</span>
-      <button type="button" class="seg${defaultGrade === 'all' ? ' on' : ''}" data-grade-btn="all">전체 <span class="n" data-count="grade-all">${outdoor.length}</span></button>
-      ${gradeRow}
-      <span class="ctrl-spacer"></span>
-      <span class="sortlab">AI 6곳 중 몇 곳이 추천했는지</span>
     </div>
   </div>
 </section>`;
 }
 
+function statusStripHtml() {
+  if (!HERO_WEEKEND) return '';
+  const c = HERO_WEEKEND.counts;
+  const cell = (key, label, desc) =>
+    `<a class="status-cell st-${key}" href="?status=${key}" data-status-link="${key}" title="${escapeHtml(desc)}"><b id="st-${key}-count">${c[key]}</b><span class="st-lab">${label}</span><small>${desc}</small></a>`;
+  return `
+    <div class="status-strip" id="status-strip" role="group" aria-label="이번 주말 실행 판정 요약 — 누르면 아래 보드가 걸러집니다">${cell('go', '갈 수 있음', '문 열고 토·일 모두 야외 적합')}${cell('hold', '보류', '토·일 중 하루만 가능')}${cell('no', '불가', '비·눈·한파 · 미개장')}</div>`;
+}
+
 function heroStaticParts() {
   if (!HERO_WEEKEND) return null;
-  const { dry, eligible, closed, topPlace, tv, dryBest, views } = HERO_WEEKEND;
+  const { counts, eligible, closed, topPlace, tv, dryBest, views } = HERO_WEEKEND;
   const headword = '이번 주말';
-  const lineHtml = closed.length ? `${headword} 갈 수 있고 <span class="nw">비·눈</span> 없는 곳은` : `${headword} <span class="nw">비·눈</span> 없는 곳은`;
+  const lineHtml = `${headword} 갈 수 있는 곳은`;
   const part = (v) => escapeHtml(v.verdict.detail);
   let sub;
-  if (dry === 0) {
-    sub = `AI 추천 1위 <b>${escapeHtml(topPlace.name)}</b>은 ${part(tv)}. ${headword} 문 여는 ${eligible}곳 모두 비·눈 예보가 있습니다 — 아래 <b>실내 대안</b>을 보세요.`;
-  } else if (dry === eligible) {
-    sub = `${headword} 문 여는 ${eligible}곳 모두 비·눈 예보가 없습니다. AI 추천 1위 <b>${escapeHtml(topPlace.name)}</b>은 ${part(tv)}.`;
+  if (counts.go === 0) {
+    sub = `AI 추천 1위 <b>${escapeHtml(topPlace.name)}</b>은 ${part(tv)}. ${headword} 문 여는 ${eligible}곳 중 갈 수 있는 곳이 없습니다 — 보류 ${counts.hold}곳·불가 ${counts.no}곳. 아래 <b>보류</b>나 <b>실내 대안</b>을 보세요.`;
+  } else if (counts.go === eligible) {
+    sub = `${headword} 문 여는 ${eligible}곳 모두 갈 수 있습니다. AI 추천 1위 <b>${escapeHtml(topPlace.name)}</b>은 ${part(tv)}.`;
   } else {
     const best = dryBest ? `이 중 가장 앞선 곳은 <b>${dryBest.ai_rank}위 ${escapeHtml(dryBest.name)}</b>(${part(views.get(dryBest.id))})입니다.` : '';
     sub = `AI 추천 1위 <b>${escapeHtml(topPlace.name)}</b>은 ${part(tv)}. ${best}`;
   }
   const closedNote = closed.length ? ` · 문 닫은 곳 ${closed.length}곳(${closed.map((p) => escapeHtml(p.name)).join(', ')})` : '';
-  const wxNote = `날씨 Open-Meteo 빌드 시점 예보(${FORECAST_TIME_KST} KST 기준 · 브라우저에서 실시간 갱신)`;
-  const metaHtml = `${headword} 기준 문 여는 곳 ${eligible}곳${closedNote} · ${escapeHtml(wxNote)} · AI 추천 출처 <a href="${escapeHtml(site.genrank_home)}" target="_blank" rel="noopener">GenRank.com ${escapeHtml(WEEKLBL)} ↗</a> (방법론 v${escapeHtml(meta.methodology_version)})`;
+  const wxNote = `날씨 Open-Meteo 빌드 시점 예보(${FORECAST_TIME_KST} KST · 실시간 갱신)`;
+  const ruleNote = `갈 수 있음 = 문 열고 토·일 야외 적합 · 보류 = 하루만 · 불가 = 비·눈·한파·미개장`;
+  const metaHtml = `${headword} 문 여는 곳 ${eligible}곳${closedNote} · ${escapeHtml(ruleNote)} · ${escapeHtml(wxNote)} · AI 추천 출처 <a href="${escapeHtml(site.genrank_home)}" target="_blank" rel="noopener">GenRank.com ${escapeHtml(WEEKLBL)} ↗</a> (방법론 v${escapeHtml(meta.methodology_version)})`;
   const srcHtml = `근거: <a href="${escapeHtml(site.genrank_home)}" target="_blank" rel="noopener">GenRank.com ${escapeHtml(WEEKLBL)} ↗</a> AI ${models.length}곳 추천 순위 × <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> ${thisWeekend.map((d) => fmtMD(d)).join('–')} 예보`;
-  return { count: dry, lineHtml, sub, metaHtml, srcHtml, finding: HERO_WEEKEND.finding };
+  return { count: counts.go, counts, lineHtml, sub, metaHtml, srcHtml, finding: HERO_WEEKEND.finding };
 }
 
-function heroActionsHtml({ report = false } = {}) {
+function heroActionsHtml() {
   if (!HERO_WEEKEND) return '';
   const dry = HERO_WEEKEND.dry;
   const sat = thisWeekend[0];
   const icsAll =
     dry > 0
-      ? `<a class="btn-ics btn-primary" id="hero-ics-all" href="${BASE}data/weekend-${sat}.ics" download="ai-weather-weekend-${sat}.ics">갈 곳 ${dry}곳 한 번에 .ics로 받기</a>`
+      ? `<a class="btn-ics btn-primary" id="hero-ics-all" href="${BASE}data/weekend-${sat}.ics" download="ai-weather-weekend-${sat}.ics">갈 수 있는 ${dry}곳 한 번에 .ics로 받기</a>`
       : `<a class="btn-ics btn-primary" id="hero-ics-all" hidden href="${BASE}data/weekend-${sat}.ics">갈 곳 0곳</a>`;
-  const reportCtas = report
-    ? `
-      <button type="button" class="btn-ics btn-ghost" id="hero-share" data-share-report="1">공유하기 (링크 복사)</button>
-      <a class="btn-ics btn-ghost" id="hero-jump-report" href="#report">↓ 이번 주 리포트 보기</a>
-      <a class="btn-ics btn-ghost" id="hero-jump-board" href="#board-section">판정 보드로 ↓</a>`
-    : '';
   return `
     <div class="hero-actions" id="hero-actions">
       ${icsAll}
-      <a class="btn-ics" id="hero-friday-ics" href="${BASE}data/friday-reminder.ics" download="friday-reminder.ics">금요일 18:00 알림 받기 (.ics)</a>${reportCtas}
+      <a class="btn-ics" id="hero-friday-ics" href="${BASE}data/friday-reminder.ics" download="friday-reminder.ics">금요일 18:00 알림 받기 (.ics)</a>
+      <button type="button" class="btn-ics btn-ghost" id="hero-share" data-share-report="1">공유하기 (링크 복사)</button>
+      <a class="btn-ics btn-ghost" id="hero-jump-report" href="#report">↓ AI 합의 검증 리포트</a>
       <span class="hero-actions-note">캘린더 앱에서 열림 · 금요일 18:00 재확인 + 토요일 09:00 출발</span>
     </div>
-    <p class="hero-return" id="hero-return"><b>다시 올 날</b> ${escapeHtml(NEXT_WEEK_START)} 00:00 KST 새 측정 주로 판정·발견 재계산 · 전주(${escapeHtml(PREVWEEKLBL || '–')}) 대비 카테고리 순위 변동 ${RANK_MOVES}곳(▲${RANK_MOVES - DOWN_MOVES} ▼${DOWN_MOVES}) · 매주 금요일 18:00 퇴근길에 다시 열어 보세요</p>`;
+    <p class="hero-return" id="hero-return"><b>다시 올 날</b> ${escapeHtml(NEXT_WEEK_START)} 00:00 KST 새 측정 주로 재계산 · 매주 금요일 18:00 다시 열기 · 전주(${escapeHtml(PREVWEEKLBL || '–')}) 대비 순위 변동 ${RANK_MOVES}곳(▲${RANK_MOVES - DOWN_MOVES} ▼${DOWN_MOVES})</p>`;
 }
 
-/** Round 7 — static numbers for the report hero (12.5% 합의 적중률 …). */
-function reportHeroStatic() {
-  if (!HERO_WEEKEND || !CONSENSUS) return null;
+/** "데이터에서 찾은 발견" — 앞 4문장은 히어로에, 나머지(합의 적중률·확대 검증)는 접힘으로. */
+function findingParts(text) {
+  const parts = String(text || '').split(/(?<=\.)\s+/).filter(Boolean);
+  return { lead: parts.slice(0, 2).join(' '), rest: parts.slice(2).join(' ') };
+}
+function findingRestSummary() {
   const g6 = g6Stat();
-  const views = HERO_WEEKEND.views;
-  const uni = outdoor.filter((p) => p.models_count === models.length).sort((a, b) => a.ai_rank - b.ai_rank);
-  const passNames = uni
-    .filter((p) => {
-      const v = views.get(p.id);
-      return v && v.verdict.dry && !(v.open && v.open.state !== 'open');
-    })
-    .map((p) => `${p.ai_rank}위 ${p.name}`);
-  return {
-    total: g6.total,
-    pass: g6.pass,
-    rateText: rateText(g6.rate),
-    note: `20곳 보드 기준 · ${models.length}/${models.length} 만장일치 ${g6.total}곳 → 갈 수 있는 곳 ${g6.pass}곳${passNames.length ? ` (${passNames.join(' · ')})` : ''}`,
-  };
+  const ex = CONSENSUS?.expansion;
+  const bits = [];
+  if (g6 && g6.total) bits.push(`합의 적중률 ${rateText(g6.rate)}%`);
+  if (ex && ex.rate != null) bits.push(`확대 검증 ${ex.rate}%`);
+  return `이어서 보기 — ${bits.join(' · ') || '계산 근거'}`;
 }
 
-function reportHeroHtml() {
-  const h = reportHeroStatic();
-  const hs = heroStaticParts();
-  const kicker = `금요일 퇴근길 · AI 합의 검증 주간 리포트 · ${WEEKLBL}`;
-  const uniTotal = h ? h.total : '…';
-  const pass = h ? h.pass : '…';
-  const rate = h ? h.rateText : '…';
-  const note = h ? h.note : 'GenRank.com · Open-Meteo 예보를 불러오는 중';
-  const metaHtml = hs
-    ? hs.metaHtml
-    : `AI 추천 출처 <a href="${escapeHtml(site.genrank_home)}" target="_blank" rel="noopener">GenRank.com ${escapeHtml(WEEKLBL)} ↗</a> (방법론 v${escapeHtml(meta.methodology_version)}) · 날씨: Open-Meteo · 기준 시간: 한국 시간(KST)`;
-  const sub = `GenRank.com ${escapeHtml(WEEKLBL)} AI ${models.length}곳 추천 × <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> 예보(<span id="hero-explain-dates">${escapeHtml(WEEKEND_SPAN)}</span>) × 공식 개장일로 검증한 <b>주간 판정 리포트</b>. 추천을 골라 주는 화면이 아니라, AI ${models.length}곳의 만장일치가 <span id="hero-explain-when">이번 주말</span>에 맞았는지 채점합니다 — 아래 <b>20곳 판정 보드</b>가 그 근거입니다.`;
-  return `
-<section class="hero hero-report" id="report-hero">
-  <div class="wrap">
-    <div class="hero-kicker"><span class="k-dot"></span><span id="hero-kicker-text">${escapeHtml(kicker)}</span></div>
-    <h1 class="hero-title" id="hero-title">AI ${models.length}곳이 만장일치로 1위라던 <span id="hero-uni-total">${uniTotal}</span>곳,<br>
-    <span id="hero-line">이번 주말 갈 수 있는 곳은</span> <em id="hero-count">${pass}</em><span class="unit">곳</span></h1>
-    <div class="hero-score" id="hero-score">
-      <div class="hero-score-num"><span id="hero-rate">${escapeHtml(rate)}</span><span class="pct">%</span></div>
-      <div class="hero-score-lab">
-        <b id="hero-rate-label">합의 적중률</b>
-        <span id="hero-rate-note">${escapeHtml(note)}</span>
-      </div>
-    </div>
-    <p class="hero-sub" id="hero-sub">${sub}</p>
-    <p class="hero-meta" id="hero-meta">${metaHtml}</p>
-    ${heroActionsHtml({ report: true })}
-  </div>
-</section>`;
-}
-
-function heroHtml({ asH1 = true, findingMore = false, report = false }) {
-  if (report) return reportHeroHtml();
+function heroHtml({ asH1 = true } = {}) {
   const tag = asH1 ? 'h1' : 'p';
-  const range = `금요일 퇴근길 · AI 합의 검증 주간 리포트 · ${WEEKLBL}`;
+  const range = `금요일 퇴근길 · 이번 주말 ${WEEKEND_SPAN} · ${WEEKLBL}`;
   const h = heroStaticParts();
   const count = h ? h.count : '…';
   const lineHtml = h ? h.lineHtml : STATE_MSG.heroLoadingLine;
@@ -552,14 +540,16 @@ function heroHtml({ asH1 = true, findingMore = false, report = false }) {
   const metaHtml = h
     ? h.metaHtml
     : `AI 추천 출처 <a href="${escapeHtml(site.genrank_home)}" target="_blank" rel="noopener">GenRank.com ${escapeHtml(WEEKLBL)} ↗</a> (방법론 v${escapeHtml(meta.methodology_version)}) · 날씨: Open-Meteo · 기준 시간: 한국 시간(KST)`;
+  const fp = h ? findingParts(h.finding) : { lead: '', rest: '' };
   const findingBlock = h
-    ? `<p class="hero-finding" id="hero-finding"><b class="finding-lab">데이터에서 찾은 발견</b> ${h.finding}${findingMore ? ' <a class="finding-more" href="#consensus">합의 등급별 표·만장일치 내역 ↓</a>' : ''}<span class="finding-src">${h.srcHtml}</span></p>`
-    : `<p class="hero-finding" id="hero-finding" hidden></p>`;
+    ? `<div class="hero-finding" id="hero-finding"><b class="finding-lab">데이터에서 찾은 발견</b> <span id="finding-lead">${fp.lead}</span>${fp.rest ? `<details class="finding-rest" id="finding-rest-d"><summary id="finding-rest-sum">${escapeHtml(findingRestSummary())}</summary><span id="finding-rest">${fp.rest}</span></details>` : ''}<span class="finding-src">${h.srcHtml}</span></div>`
+    : `<div class="hero-finding" id="hero-finding" hidden></div>`;
   return `
 <section class="hero">
   <div class="wrap">
     <div class="hero-kicker"><span class="k-dot"></span><span id="hero-kicker-text">${escapeHtml(range)}</span></div>
     <${tag} class="hero-title">AI ${models.length}곳이 뽑은 <span id="hero-total">${outdoor.length}</span>곳 중,<br><span id="hero-line">${lineHtml}</span> <em id="hero-count">${count}</em><span class="unit">곳</span></${tag}>
+    ${statusStripHtml()}
     <p class="hero-sub" id="hero-sub">${subHtml}</p>
     ${findingBlock}
     <p class="hero-meta" id="hero-meta">${metaHtml}</p>
@@ -569,7 +559,7 @@ function heroHtml({ asH1 = true, findingMore = false, report = false }) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Round 7 — weekly verdict report sections (above the board)           */
+/* Round 7/8 — weekly verdict report sections (below the board)          */
 /* ------------------------------------------------------------------ */
 
 /** Why a 6/6-unanimous place fails (or passes) this weekend. */
@@ -596,6 +586,7 @@ function fateReason(v) {
     return { ok: false, kind: 'precip', label: bits.join(' · ') };
   }
   if (v.verdict.cold) return { ok: false, kind: 'cold', label: `한파 ${coldMin}°C` };
+  if (v.verdict.windy) return { ok: false, kind: 'wind', label: `강풍 ${Math.max(...v.days.map((d) => d.wind ?? 0))}km/h` };
   return { ok: true, kind: 'pass', label: `가능 (${v.verdict.stamp})` };
 }
 
@@ -634,6 +625,12 @@ function reportSectionsHtml() {
       </div>`;
   const chartLabel = `합의 등급별 적중률: ${grades.map((g) => `${g.grade}/${M} ${g.total}곳 중 ${g.pass}곳 ${rateText(g.rate)}%`).join(', ')}`;
   const g4 = grades.find((g) => g.grade === M - 2 && g.pass > 0);
+  const nearGroups = grades.filter((g) => g.grade < M && g.grade >= M - 2);
+  const nearTotal = nearGroups.reduce((s, g) => s + g.total, 0);
+  const nearPass = nearGroups.reduce((s, g) => s + g.pass, 0);
+  const nearRate = nearTotal ? Math.round((nearPass / nearTotal) * 1000) / 10 : null;
+  const nearCmp = nearRate == null ? '' : g6.rate < nearRate ? '낮았습니다' : g6.rate > nearRate ? '높았습니다' : '같았습니다';
+  const ruleTxt = '이번 주말(토·일) 문을 열고 토·일 모두 비·눈이 없으며 한파(낮 최고 -10°C 이하)·강풍(40km/h 이상)이 아닌 곳';
 
   /* 2) AI가 만장일치로 꼽은 8곳의 운명 */
   const fate = uni.map((p) => {
@@ -668,15 +665,22 @@ function reportSectionsHtml() {
 
   return `
 <div class="wrap"><p class="report-mode-note" id="report-mode-note" hidden></p></div>
-<section class="section report-section" id="report">
+<section class="section report-intro" id="report">
+  <div class="wrap">
+    <h2>AI 합의 검증 리포트 <small>보드 아래 근거 · 20곳 보드 기준 · 이번 주말 ${escapeHtml(datesTxt)}</small></h2>
+    <p class="report-lead">위 판정 보드가 근거로 삼은 계산입니다. AI ${M}곳의 추천이 얼마나 겹쳤는지(합의 등급)로 나눠, 각 등급의 후보가 이번 주말 실제로 갈 수 있는 곳(${ruleTxt})인지 세었습니다. <b>${M}/${M} 만장일치 ${g6.total}곳 중 갈 수 있음 ${g6.pass}곳(${rateText(g6.rate)}%)</b>${nearRate != null ? `, ${M - 2}~${M - 1}/${M} ${nearTotal}곳 중 ${nearPass}곳(${rateText(nearRate)}%)보다 ${nearCmp}` : ''}. 이어서 만장일치 ${uni.length}곳의 운명, 두 가지 함정(축제·한파), 보드 밖 190곳까지 넓힌 확대 검증을 봅니다. 이 리포트 섹션은 이번 주말(${escapeHtml(datesTxt)}) 기준 정적 계산이며, 날짜를 바꾸면 위 히어로·판정 보드만 그 날짜 기준으로 다시 계산됩니다.</p>
+  </div>
+</section>
+
+<section class="section report-section" id="report-grades">
   <div class="wrap">
     <h2 id="report-grades-title">이번 주 합의 등급별 적중률 <small>20곳 보드 기준 · 이번 주말 ${escapeHtml(datesTxt)}</small></h2>
-    <p class="report-lead">AI ${M}곳 중 몇 곳이 같은 곳을 추천했는지(합의 등급)로 보드 야외 ${totalN}곳을 나눴습니다. ‘갈 수 있는 곳’은 이번 주말(토·일) 문을 열고 비·눈 예보가 없는 곳입니다. <b>만장일치(${M}/${M}) 그룹이 ${rateText(g6.rate)}%로 가장 낮았습니다</b> — AI ${M}곳이 다 같은 곳을 골라도 주말 날씨와 개장일은 맞히지 못했다는 뜻입니다.</p>
+    <p class="report-lead">AI ${M}곳 중 몇 곳이 같은 곳을 추천했는지(합의 등급)로 보드 야외 ${totalN}곳을 나눴습니다. ‘갈 수 있는 곳’은 ${ruleTxt}입니다. <b>만장일치(${M}/${M}) 그룹은 ${g6.pass}/${g6.total}곳(${rateText(g6.rate)}%)</b>${nearRate != null ? `로 ${M - 2}~${M - 1}/${M} 그룹 ${nearPass}/${nearTotal}곳(${rateText(nearRate)}%)보다 ${nearCmp}` : ''} — AI ${M}곳이 다 같은 곳을 골라도 주말 날씨와 개장일은 맞히지 못했다는 뜻입니다.</p>
     <div class="rate-chart" role="table" aria-label="${escapeHtml(chartLabel)}">
 ${rateRows}
 ${totalRow}
     </div>
-    <p class="tbl-note">‘갈 수 있는 곳’ = 이번 주말(토·일) 문을 열고 비·눈 예보가 없는 곳. 확률이 아니라 ${escapeHtml(WEEKLBL)} 표본 ${totalN}곳의 비율입니다. ${M}/${M} 만장일치 ${uni.length}곳은 산 ${uniMountain}곳 + 겨울 축제 ${uniFest}곳${uniOther ? ` + 기타 ${uniOther}곳` : ''}이었고, ${g4 ? `${g4.grade}/${M} 그룹에서 통과한 ${g4.pass}곳은 ${g4.passNames.map((n) => escapeHtml(n)).join(' · ')}이었습니다. ` : ''}계산: <code>src/lib/core.js</code> <code>gradeBreakdown()</code> · 빌드와 브라우저 앱이 같은 스냅샷(<a href="${BASE}data/snapshot.json">data/snapshot.json</a>)으로 매주 다시 셉니다.</p>
+    <p class="tbl-note">‘갈 수 있는 곳’ = ${ruleTxt}. 확률이 아니라 ${escapeHtml(WEEKLBL)} 표본 ${totalN}곳의 비율입니다. ${M}/${M} 만장일치 ${uni.length}곳은 산 ${uniMountain}곳 + 겨울 축제 ${uniFest}곳${uniOther ? ` + 기타 ${uniOther}곳` : ''}이었고, ${g4 ? `${g4.grade}/${M} 그룹에서 통과한 ${g4.pass}곳은 ${g4.passNames.map((n) => escapeHtml(n)).join(' · ')}이었습니다. ` : ''}계산: <code>src/lib/core.js</code> <code>gradeBreakdown()</code> · 빌드와 브라우저 앱이 같은 스냅샷(<a href="${BASE}data/snapshot.json">data/snapshot.json</a>)으로 매주 다시 셉니다.</p>
   </div>
 </section>
 
@@ -695,7 +699,7 @@ ${totalRow}
 ${fateRows}
       </tbody>
     </table></div>
-    <p class="tbl-note">‘갈 수 있는 곳’ = 이번 주말(토·일) 문을 열고 비·눈 예보가 없는 곳. 한파 = 아침 최저 -10°C 이하. 판정 근거: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> ${escapeHtml(datesTxt)} 예보 × 축제 공식 개최일. 장소 이름을 누르면 상세 페이지에서 AI별 추천 근거와 GenRank.com 원문을 볼 수 있습니다.</p>
+    <p class="tbl-note">‘갈 수 있는 곳’ = ${ruleTxt}. 한파 = 낮 최고기온 -10°C 이하 · 강풍 = 최대 풍속 40km/h 이상 (점수 → 계산 <code>src/lib/core.js</code> <code>statusFor()</code>). 판정 근거: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> ${escapeHtml(datesTxt)} 예보 × 축제 공식 개최일. 장소 이름을 누르면 상세 페이지에서 AI별 추천 근거와 GenRank.com 원문을 볼 수 있습니다.</p>
   </div>
 </section>
 
@@ -712,7 +716,7 @@ ${fateRows}
       <article class="trap-card" id="trap-cold">
         <span class="trap-k">함정 2 · 한파 함정</span>
         <h3>${M}/${M} 만장일치 1위 ${top ? escapeHtml(top.name) : ''}, ${escapeHtml(topDays)}에 ${topV ? escapeHtml(topV.verdict.stamp) : ''}</h3>
-        <p>AI ${M}곳이 만장일치로 1위를 준 ${top ? escapeHtml(top.name) : ''}은 이번 주말 아침 최저 ${escapeHtml(topDays)} 예보입니다. ${M}/${M} 만장일치 산 ${coldMount.length}곳(${coldMount.map((f) => escapeHtml(f.p.name)).join('·')})이 모두 한파와 비·눈 — ${coldRest}. 기준: 아침 최저 -10°C 이하를 한파로 셉니다.</p>
+        <p>AI ${M}곳이 만장일치로 1위를 준 ${top ? escapeHtml(top.name) : ''}은 이번 주말 최저 ${escapeHtml(topDays)} 예보입니다. ${M}/${M} 만장일치 산 ${coldMount.length}곳(${coldMount.map((f) => escapeHtml(f.p.name)).join('·')})이 모두 한파와 비·눈 — ${coldRest}. 기준: 낮 최고기온 -10°C 이하를 한파로 셉니다.</p>
         <p class="trap-ev">근거: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> ${escapeHtml(datesTxt)} 일별 예보(최저기온·날씨 코드) × 공식 개장일</p>
       </article>
     </div>
@@ -746,7 +750,7 @@ function homeStructuredData() {
       name: site.name,
       url: abs(''),
       inLanguage: 'ko-KR',
-      description: `GenRank.com ${WEEKLBL} AI ${models.length}곳이 만장일치로 1위라던 ${g6Stat().total}곳 중 이번 주말 갈 수 있는 곳은 ${g6Stat().pass}곳(${g6Stat().rate}%) — AI 합의 적중률을 채점하는 주간 판정 리포트와 20곳 판정 보드.`,
+      description: `GenRank.com ${WEEKLBL} AI ${models.length}곳 추천 ${outdoor.length}곳을 날씨·개장일·야외 적합성으로 판정한 이번 주말 보드 — 갈 수 있음 ${HERO_WEEKEND ? HERO_WEEKEND.counts.go : '–'} · 보류 ${HERO_WEEKEND ? HERO_WEEKEND.counts.hold : '–'} · 불가 ${HERO_WEEKEND ? HERO_WEEKEND.counts.no : '–'}. 합의 등급별 적중률(6/6 만장일치 ${g6Stat().rate}%)과 20곳 판정 카드. 출처: GenRank.com`,
       author: { '@type': 'Person', name: site.author },
     },
     {
@@ -809,9 +813,10 @@ function homeIndexHtml() {
 
 function buildHome() {
   const g6 = g6Stat();
+  const c = HERO_WEEKEND ? HERO_WEEKEND.counts : { go: 0, hold: 0, no: 0 };
   const title = workTitle();
-  const description = `AI 추천을 믿어도 될까? GenRank.com ${WEEKLBL} AI ${models.length}곳이 만장일치로 1위라던 ${g6.total}곳 중 Open-Meteo 예보(${WEEKEND_SPAN})와 공식 개장일로 검증해 이번 주말 갈 수 있는 곳은 ${g6.pass}곳(${g6.rate}%)뿐입니다. 합의 등급별 적중률·${g6.total}곳의 운명·두 가지 함정을 채점하는 주간 판정 리포트 — 추천을 골라 주는 화면이 아니라 20곳 판정 보드가 근거입니다. 출처: GenRank.com`;
-  const og = ogItem('home', `AI 합의 검증 주간 리포트 · ${WEEKLBL}`, BRAND, workTagline());
+  const description = `AI 추천을 믿기 전에 여는 이번 주말 판정 보드. GenRank.com ${WEEKLBL} AI ${models.length}곳 추천 ${outdoor.length}곳을 Open-Meteo 예보(${WEEKEND_SPAN})와 공식 개장일로 갈 수 있음 ${c.go}곳 · 보류 ${c.hold}곳 · 불가 ${c.no}곳으로 판정합니다. 날짜·날씨·합의 등급·이동 거리 필터, 카드 첫 줄 캘린더(.ics)·길찾기·공유, 그리고 6/6 만장일치 ${g6.total}곳 중 ${g6.pass}곳(${g6.rate}%)이라는 합의 적중률 리포트. 출처: GenRank.com`;
+  const og = ogItem('home', `이번 주말 판정 보드 · ${WEEKLBL}`, BRAND, workTagline());
   write(
     'index.html',
     shell({
@@ -821,7 +826,7 @@ function buildHome() {
       ogImage: og,
       jsonLd: homeStructuredData(),
       bodyAttrs: `data-page="home" data-base="${BASE}" data-site-url="${escapeHtml(SITE_URL)}" data-default-mode="weekend" data-default-origin="seoul"`,
-      content: `${heroHtml({ asH1: true, report: true })}\n${reportSectionsHtml()}\n${expansionSectionHtml()}\n<section class="section report-board" id="board-section">\n  <div class="wrap">\n    <h2 id="board-heading">내 주말 후보 판정 보드 <small>20곳 보드 기준 · 이번 주말 ${escapeHtml(WEEKEND_SPAN)}</small></h2>\n    <p class="report-board-lead">위 리포트의 근거가 되는 20곳입니다. 날짜·날씨·테마·<b>합의 등급</b>·출발지로 걸러 카드가 바로 바뀌고, 카드 첫 줄에서 [토요일 9시 출발로 캘린더에 넣기]·[지도에서 길찾기]·[친구에게 공유]로 이어집니다. 만장일치만 보려면 합의 등급에서 <b>${models.length}/${models.length} 만장일치</b>를 누르세요.</p>\n  </div>\n  ${controlsHtml()}\n  ${boardHtml()}\n</section>\n${homeIndexHtml()}`,
+      content: `${heroHtml({ asH1: true })}\n${controlsHtml()}\n${boardHtml()}\n${reportSectionsHtml()}\n${expansionSectionHtml()}\n${homeIndexHtml()}`,
       disclosure: true,
       data: snap,
       script: true,
@@ -1209,7 +1214,7 @@ function buildQuestions() {
   </section>
   ${cites ? `<section class="section"><h2>AI가 근거로 인용한 출처 <small>상위 도메인</small></h2><ul class="related-list">${cites}</ul><p class="tbl-note">GenRank.com 응답의 citations 집계. 이 서비스가 직접 순위를 매긴 것이 아닙니다.</p></section>` : ''}
   ${related.length ? `<section class="section"><h2>이 질문이 뽑은 우리 보드 후보</h2><ul class="related-list">${related.map((p) => `<li><a href="${BASE}${pPath(p.id)}">${escapeHtml(p.name)}</a><span class="rc">AI ${p.models_count}곳 · ${themeName(p.theme)}</span></li>`).join('')}</ul></section>` : ''}
-  <section class="section"><p><a class="back-link" href="${BASE}">← 주간 판정 리포트 홈으로 돌아가기</a></p></section>
+  <section class="section"><p><a class="back-link" href="${BASE}">← 주말 판정 보드 홈으로 돌아가기</a></p></section>
 </div>`;
     write(
       `${qFile(q.slug)}index.html`,
@@ -1290,7 +1295,7 @@ function buildCategories() {
     <ul class="related-list">${qrows}</ul>
   </section>
   ${boardPlaces.length ? `<section class="section"><h2>이 카테고리에서 뽑은 주말 후보</h2><ul class="related-list">${boardPlaces.map((p) => `<li><a href="${BASE}${pPath(p.id)}">${escapeHtml(p.name)}</a><span class="rc">${p.theme === 'indoor' ? `실내 ${p.indoor_rank}` : `AI 추천 ${p.ai_rank}위`} · AI ${p.models_count}곳</span></li>`).join('')}</ul></section>` : ''}
-  <section class="section"><p><a class="back-link" href="${BASE}">← 주간 판정 리포트 홈으로 돌아가기</a></p></section>
+  <section class="section"><p><a class="back-link" href="${BASE}">← 주말 판정 보드 홈으로 돌아가기</a></p></section>
 </div>`;
     write(
       `${cPath(c.key)}index.html`,
@@ -1334,8 +1339,7 @@ function expansionSectionHtml() {
     .map((e) => {
       const place = placeBySlug.get(e.slug);
       const v = place ? views.get(place.id) : null;
-      const closed = !!(v && v.open && v.open.state !== 'open');
-      const pass = !!(v && v.verdict.dry && !closed);
+      const pass = !!(place && v && statusFor(place, v.days, v.open).key === 'go');
       return { e, place, v, pass };
     })
     .filter((b) => b.v);
@@ -1363,7 +1367,7 @@ function expansionSectionHtml() {
     </table></div>
     <p class="tbl-note">보드 밖 개체 ${outside.length}곳(${outside.map((r) => escapeHtml(r.name)).join(' · ')})은 좌표가 없어 날씨를 확인하지 않고 판정하지 않았습니다. · 출처: GenRank.com ${escapeHtml(WEEKLBL)} 질문 ${ex.questionCount}개 top_entities × <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> ${datesTxt} 예보.</p>
     <p class="consensus-note">질문 응답을 넓혀 본 다른 사실: ${ex.questionCount}개 질문 중 <b>${qUni.length}개 질문</b>에서만 ${models.length}/${models.length} 만장일치가 나왔고, 4개 이상 질문에서 이름이 오른 곳은 ${ex.broad.length}곳(${broadNames})뿐입니다. ${broadSentence} 전주(2026-51주) 질문별 응답은 스냅샷에 없어 비율의 주간 비교는 다음 주 갱신부터 이어집니다.</p>
-    <p class="tbl-note">계산 코드: <code>src/lib/core.js</code>의 <code>entityConsensus()</code> · <code>unanimousSummary()</code> · <code>gradeBreakdown()</code> — 빌드와 브라우저 앱이 같은 스냅샷(<a href="${BASE}data/snapshot.json">data/snapshot.json</a>)으로 매주 다시 계산합니다. 개별 장소의 근거는 <a href="#board">아래 판정 보드 카드</a>와 각 장소 페이지의 GenRank.com 원문 링크에 있습니다.</p>
+    <p class="tbl-note">계산 코드: <code>src/lib/core.js</code>의 <code>entityConsensus()</code> · <code>unanimousSummary()</code> · <code>gradeBreakdown()</code> — 빌드와 브라우저 앱이 같은 스냅샷(<a href="${BASE}data/snapshot.json">data/snapshot.json</a>)으로 매주 다시 계산합니다. 개별 장소의 근거는 <a href="#board">위 판정 보드 카드</a>와 각 장소 페이지의 GenRank.com 원문 링크에 있습니다.</p>
   </div>
 </section>`;
 }
@@ -1386,10 +1390,7 @@ function stateNav(active) {
 }
 
 function passableOutdoor(dates) {
-  return outdoor.filter((p) => {
-    const v = staticWxView(p, dates);
-    return v.verdict.dry && !(v.open && v.open.state !== 'open');
-  });
+  return outdoor.filter((p) => statusFor(p, staticWxView(p, dates).days, staticWxView(p, dates).open).key === 'go');
 }
 
 function buildStatePages() {
@@ -1406,18 +1407,18 @@ function buildStatePages() {
     <h1 class="page-title">빈 결과 화면 <span class="state-tag">0곳</span></h1>
     <p class="page-lead">필터 결과가 0곳일 때 <code>#board</code>에 들어가는 화면입니다. 문구·대안 칩·버튼은 라이브 앱과 같은 <code>src/lib/messages.js</code>(<code>emptyStateHtml()</code>)에서 이 페이지와 라이브 앱이 함께 씁니다.</p>
     <div class="chips">
-      <a class="chip solid" href="${BASE}?theme=mountain&amp;wx=clear">라이브에서 재현: ?theme=mountain&amp;wx=clear →</a>
+      <a class="chip solid" href="${BASE}?status=go&amp;dist=60">라이브에서 재현: ?status=go&amp;dist=60 →</a>
       ${stateNav('empty')}
     </div>
   </div>
 </section>
 <div class="wrap-narrow">
   <section class="section">
-    <h2>이 화면이 나오는 조건 <small>이번 주말 ${WEEKEND_SPAN} · 테마 산·국립공원 × 날씨 맑음만</small></h2>
+    <h2>이 화면이 나오는 조건 <small>이번 주말 ${WEEKEND_SPAN} · 주말 판정 갈 수 있음 × 이동 60km 이내(서울 출발)</small></h2>
     <div class="state-ctx">
       <span class="seg on">이번 주말 <small>${WEEKEND_SPAN}</small></span>
-      <span class="seg on">맑음만</span>
-      <span class="seg on">산·국립공원</span>
+      <span class="seg on">갈 수 있음</span>
+      <span class="seg on">이동 60km 이내</span>
       <span class="seg">결과 0곳</span>
     </div>
     <div class="board state-demo-board" id="board">${emptyMarkup}</div>
@@ -1506,9 +1507,9 @@ function buildStatePages() {
 
 function buildMobilePage() {
   const shots = [
-    { file: 'mobile.png', alt: '휴대폰 390×844 홈 화면 — AI 6곳이 만장일치로 1위라던 8곳, 이번 주말 갈 수 있는 곳은 1곳 (12.5% 합의 적중률)', title: '홈 — AI 합의 검증 주간 리포트', desc: '히어로 12.5% 합의 적중률 → 합의 등급별 적중률 → 8곳의 운명 → 두 가지 함정 → 확대 검증 → 합의 등급 필터와 카드 2열(순위 | 내용) + 토·일 예보 스트립.' },
+    { file: 'mobile.png', alt: '휴대폰 390×844 홈 화면 — 이번 주말 갈 수 있는 곳은 5곳 (갈 수 있음 5 · 보류 6 · 불가 9)', title: '홈 — 이번 주말 판정 보드', desc: '히어로 결론(갈 수 있는 곳 5곳) → 상태 스트립(갈 수 있음 5 · 보류 6 · 불가 9) → 발견 2문장 + 접힘 → 주말 판정 칩(가로 스크롤 없이 줄바꿈) → 카드 상태 배지·2열 + 토·일 예보 스트립.' },
     { file: 'mobile-place.png', alt: '휴대폰 390×844 장소 상세 화면 — 주왕산', title: '장소 상세 — 주왕산', desc: '오늘·이번 주말·다음 주말 예보 패널, AI별 추천 표, 질문별 추천, GenRank.com 원문 링크, 지도·.ics 버튼.' },
-    { file: 'empty-state.png', alt: '휴대폰 390×844 빈 결과 화면 — 이 조건에 맞는 곳이 없어요', title: '빈 결과 — ?theme=mountain&wx=clear', desc: '“이 조건에 맞는 곳이 없어요” + 대안 칩 + [필터 초기화] · [⌂ 실내 대안 보기].' },
+    { file: 'empty-state.png', alt: '휴대폰 390×844 빈 결과 화면 — 이 조건에 맞는 곳이 없어요', title: '빈 결과 — ?status=go&dist=60', desc: '“이 조건에 맞는 곳이 없어요” + 대안 칩 + [필터 초기화] · [⌂ 실내 대안 보기].' },
   ];
   const figs = shots
     .map(
@@ -1529,6 +1530,7 @@ function buildMobilePage() {
       <span class="chip solid">실측 scrollWidth = clientWidth = 390</span>
       <span class="chip">가로 넘침 0</span>
       <span class="chip">탭 영역(필터 칩·버튼) 최소 44px</span>
+      <span class="chip">필터 칩 줄바꿈 (가로 스크롤 없음)</span>
       <a class="chip" href="${BASE}">라이브 홈 열기 →</a>
       <a class="chip" href="${BASE}state/empty/">빈 결과 데모</a>
     </div>
@@ -1547,8 +1549,8 @@ function buildMobilePage() {
       <tbody>
         <tr><th>900px 이하</th><td>카드 예보 열을 카드 아래로 내려 2열(순위 | 내용) 유지 · 공개 문단 1열</td></tr>
         <tr><th>760px 이하</th><td>홈 색인 1열 · 공개 문단의 API 코드 블록 글자 10.5px</td></tr>
-        <tr><th>680px 이하</th><td>상단 바 세로 배치 · 필터 칩 한 줄 가로 스크롤(스크롤바 숨김) · 카드 2열(순위 46px | 내용) + 예보 스트립 · 본문 15.5px · 장소 제목 1.35rem · 필터 칩(.seg)·버튼(.btn-ics)·출발지 선택 최소 높이 44px</td></tr>
-        <tr><th>가로 넘침</th><td>390×844에서 document.documentElement.scrollWidth = clientWidth = 390 (홈·장소·빈 결과 3장 모두 0px)</td></tr>
+        <tr><th>680px 이하</th><td>상단 바 세로 배치 · 상단 배지·masthead 태그 간소화 · 필터는 날짜·주말 판정·상태 스트립만 먼저 보이고 [＋ 날씨·테마·합의 등급·이동 거리 필터 더보기]로 펼침 · 칩은 가로 스크롤 없이 줄바꿈 · 카드 2열(순위 46px | 내용) + 이름 옆 상태 배지 + 예보 스트립 · 카드 CTA는 [토요일 9시 출발 .ics] 전체 폭 + [지도]·[공유] 2열 · 본문 15.5px · 필터 칩(.seg)·버튼(.btn-ics)·출발지 선택·상태 배지·요약 링크·더보기 최소 높이 44px · 장소 제목 1.3rem</td></tr>
+        <tr><th>가로 넘침</th><td>390×844에서 document.documentElement.scrollWidth = clientWidth = 390 (홈·장소·빈 결과 3장 모두 0px, 필터 펼침 후에도 0px)</td></tr>
       </tbody>
     </table></div>
     <p class="tbl-note">코드: <code>src/styles.css</code>의 <code>@media (max-width: 900px / 760px / 680px)</code> · 캡처: Playwright(Chromium) 390×844, isMobile·hasTouch, deviceScaleFactor 2.</p>
@@ -1558,7 +1560,7 @@ function buildMobilePage() {
     'mobile/index.html',
     shell({
       title: '휴대폰 화면 모음 (390×844) — AI 만장일치의 배신',
-      description: '휴대폰 390×844 실제 화면 3장(홈·장소 상세·빈 결과)과 반응형 규칙 — 가로 넘침 0, 필터 칩 가로 스크롤, 카드 2열.',
+      description: '휴대폰 390×844 실제 화면 3장(홈·장소 상세·빈 결과)과 반응형 규칙 — 가로 넘침 0, 필터 칩 줄바꿈, 카드 2열, 탭 영역 44px.',
       pathName: 'mobile/',
       ogImage: 'og/home.png',
       bodyAttrs: `data-page="mobile" data-base="${BASE}"`,
@@ -1594,7 +1596,7 @@ function build404() {
     <h1 class="page-title">이 주소에는 장소가 없습니다</h1>
     <p class="page-lead">GenRank.com AI ${models.length}곳이 뽑은 주말 후보 ${outdoor.length}곳은 홈에서 이번 주말 날씨와 함께 볼 수 있습니다.</p>
     <div class="chips">
-      <a class="chip solid" href="${BASE}">주간 판정 리포트 →</a>
+      <a class="chip solid" href="${BASE}">주말 판정 보드 →</a>
       ${outdoor.slice(0, 5).map((p) => `<a class="chip" href="${BASE}${pPath(p.id)}">${escapeHtml(p.name)}</a>`).join('')}
     </div>
   </div>
